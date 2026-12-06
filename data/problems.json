@@ -1,0 +1,17 @@
+[
+ {"id":"d1","title":"Lecture graph, source u","need_forwarding":true,
+  "text":"Run Dijkstra from u and give the table, then the forwarding table at u.\nsource: u\nu-v 2\nu-x 1\nu-w 5\nv-x 2\nv-w 3\nx-w 3\nx-y 1\nw-y 1\nw-z 5\ny-z 2",
+  "targets":["relaxation_error","wrong_pick","wrong_predecessor"]},
+ {"id":"d2","title":"Six nodes, a shortcut through a later node","need_forwarding":true,
+  "text":"Run Dijkstra from a and give the table and forwarding table at a.\nsource: a\na-b 7\na-c 9\na-f 14\nb-c 10\nb-d 15\nc-d 11\nc-f 2\nd-e 6\ne-f 9",
+  "targets":["relaxation_error","missing_forwarding_table"]},
+ {"id":"d3","title":"Equal-cost paths (ties)","need_forwarding":true,
+  "text":"Run Dijkstra from s. Several shortest paths tie; any valid one is fine.\nsource: s\ns-a 1\ns-b 1\na-c 2\nb-c 2\na-d 4\nc-d 1",
+  "targets":["wrong_predecessor","wrong_pick"]},
+ {"id":"d4","title":"Unreachable node","need_forwarding":true,
+  "text":"Run Dijkstra from p. One node cannot be reached.\nsource: p\np-q 3\np-r 6\nq-r 2\nq-s 4\nt-u 1",
+  "targets":["table_incomplete","wrong_pick"]},
+ {"id":"d5","title":"Seven nodes, forwarding table only","need_forwarding":true,
+  "text":"Run Dijkstra from g and give the forwarding table at g.\nsource: g\ng-h 4\ng-i 2\nh-i 1\nh-j 5\ni-j 8\ni-k 10\nj-k 2\nj-l 6\nk-l 3",
+  "targets":["wrong_forwarding","missing_forwarding_table","missing_forwarding_entry"]}
+]

@@ -1,0 +1,67 @@
+"""One run: intake -> verify (agent if a key exists, else fixed pipeline) -> trust-labelled findings -> hints -> state."""
+import re
+from .dijkstra import parse_graph, parse_submission, check_table
+from .hints import make_hint
+from .trace import Trace
+
+
+def heuristic_deliverables(problem):
+    """Split on '1.' / '(a)' / bullets, even when written inline; else fall back to instruction verbs."""
+    parts = re.split(r"(?:(?<=\s)|^)(?:\d+[.)]|\([a-z]\)|[a-z]\)|[-*•])\s+", problem)
+    parts = [p.strip() for p in parts[1:] if p.strip()]
+    if len(parts) >= 2:
+        return [p[:120] for p in parts][:12]
+    return re.findall(r"\b(?:give|find|compute|draw|show|write|list|explain)\b[^.?!\n]*", problem, re.I)[:8]
+
+
+def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=None, store=None, problem_id="custom", trace=None, hint_level=1):
+    trace = trace or Trace()
+    trace.add("input", problem_id=problem_id, student=student, problem=problem[:2000], work=work[:4000], mode="agent" if llm else "pipeline")
+    report = {"findings": [], "verdict": None, "notes": [], "deliverables": [], "trace": trace.path, "mode": "pipeline"}
+    graph, why = parse_graph(problem)
+    agent_out = None
+    if llm is not None:
+        from .agent import run_agent
+        agent_out = run_agent(llm, problem, work, trace, need_fwd)
+        if agent_out is not None:
+            report["mode"] = "agent"
+    dres = None
+    if agent_out is not None:
+        report["deliverables"] = agent_out["deliverables"]
+        dres = next((r for r in agent_out["results"] if r.get("tool") == "check_dijkstra_table"), None)
+        for r in agent_out["results"]:
+            if r.get("tool") == "check_arithmetic":
+                st = r["result"]["status"]
+                report["findings"].append({"row": None, "kind": "arithmetic_error" if st == "incorrect" else "arithmetic_unverified",
+                    "severity": "error" if st == "incorrect" else "unverified", "node": None,
+                    "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}", "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
+    if dres is None and graph is not None and (agent_out is None or not agent_out["results"]):
+        dres = check_table(graph, parse_submission(work, graph["nodes"]), need_fwd)
+        trace.add("tool_call", name="check_dijkstra_table", args={"need_forwarding": need_fwd}, result={"verdict": dres["verdict"], "n_findings": len(dres["findings"])})
+    if dres is not None:
+        report["findings"] += dres["findings"]
+        report["verdict"] = dres["verdict"]
+    elif graph is None:
+        report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
+                               "any comments are model review and may be wrong.")
+        report["verdict"] = "cannot_verify"
+    if not report["deliverables"]:
+        report["deliverables"] = heuristic_deliverables(problem)
+    # tag trust
+    for f in report["findings"]:
+        f.setdefault("trust", "verified")
+    errors = [f for f in report["findings"] if f["severity"] == "error"]
+    omissions = [f for f in report["findings"] if f["severity"] == "omission"]
+    first = errors[0] if errors else None
+    report["first_error"] = first
+    report["omissions"] = omissions
+    report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
+    report["hint"] = make_hint(first, hint_level, llm, trace) if first else None
+    report["omission_hints"] = [make_hint(o, 1, None) for o in omissions]
+    if store is not None:
+        for f in report["findings"]:
+            if f["severity"] in ("error", "omission"):
+                store.log(student, session, problem_id, f["kind"])
+        trace.add("state_update", student=student, logged=[f["kind"] for f in report["findings"] if f["severity"] in ("error", "omission")])
+    trace.add("report", verdict=report["verdict"], first_error=first and first["kind"], hint=report["hint"], n_omissions=len(omissions))
+    return report

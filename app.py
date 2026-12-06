@@ -1,0 +1,58 @@
+import json
+import os
+import streamlit as st
+from studybudd.pipeline import analyze
+from studybudd.store import Store
+from studybudd.llm import Gemini, LLMError
+from studybudd.trace import Trace
+
+st.set_page_config(page_title="StudyBudd.ai", page_icon="📚")
+bank = json.load(open("data/problems.json"))
+store = Store("studybudd.db")
+st.title("StudyBudd.ai")
+st.caption("Checks the work, finds the first wrong step where a tool can verify it, and hints without giving answers.")
+
+student = st.sidebar.text_input("Student name", "nishant")
+session = st.sidebar.text_input("Session id", "s1")
+use_llm = st.sidebar.checkbox("Use Gemini agent", value=True)
+level = st.sidebar.slider("Hint level", 1, 3, 1)
+llm = None
+if use_llm:
+    try:
+        llm = Gemini()
+    except LLMError as e:
+        st.sidebar.warning(f"{e}. Running the fixed pipeline.")
+
+st.sidebar.subheader("Practice for you")
+for p in store.recommend(student, bank):
+    st.sidebar.write(f"• {p['title']} ({p['id']})")
+st.sidebar.subheader("Recurring mistakes")
+for kind, n, sess in store.weak_spots(student)[:5]:
+    st.sidebar.write(f"{kind}: {n}x in {sess} session(s)")
+
+choice = st.selectbox("Assignment", ["Custom"] + [f"{p['id']}: {p['title']}" for p in bank])
+default = "" if choice == "Custom" else next(p for p in bank if choice.startswith(p["id"] + ":"))["text"]
+problem = st.text_area("Assignment text (include edges like 'u-v 2' and 'source: u' for a checkable graph)", default, height=200)
+need_fwd = st.checkbox("Assignment asks for a forwarding table", value=True)
+work = st.text_area("Your work (table rows separated by |, e.g. 'ux | 2,u | 4,x | | 2,x | inf')", height=220)
+
+if st.button("Check my work") and problem.strip() and work.strip():
+    pid = "custom" if choice == "Custom" else choice.split(":")[0]
+    r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level)
+    st.subheader("Result")
+    labels = {"valid": "✅ Verified correct", "error": "❌ Verified: a step is wrong", "incomplete": "⚠️ Verified so far, but something is missing",
+              "cannot_verify": "❓ Cannot verify with a tool"}
+    st.write(labels.get(r["verdict"], r["verdict"]), f"  (mode: {r['mode']})")
+    if r["first_error"]:
+        st.error(f"First wrong step: row {r['first_error']['row']}, {r['first_error'].get('node') or ''}. [verified by tool]")
+        st.info("Hint: " + r["hint"]["text"])
+    for o, h in zip(r["omissions"], r["omission_hints"]):
+        st.warning(f"Missing: {o['detail']} [verified by tool]  \n{h['text']}")
+    for u in r["unverified"]:
+        st.write(f"Could not verify: {u['detail']} [cannot verify]")
+    for n in r["notes"]:
+        st.write(n)
+    if r["deliverables"]:
+        st.caption("Assignment asks for: " + "; ".join(r["deliverables"]))
+    with st.expander("Trace file"):
+        st.code(r["trace"])

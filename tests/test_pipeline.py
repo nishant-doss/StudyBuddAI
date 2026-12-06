@@ -1,0 +1,58 @@
+import json, os, tempfile
+from studybudd.pipeline import analyze
+from studybudd.store import Store
+from studybudd.trace import Trace
+from studybudd.hints import make_hint, leaks
+from studybudd.tools import check_arithmetic, safe_eval
+from tests.test_dijkstra import LECTURE, BANK
+
+P = BANK["d1"]["text"]
+
+
+def A(work, **kw):
+    d = tempfile.mkdtemp()
+    return analyze(P, work, trace=Trace(d), store=kw.get("store"), student=kw.get("student", "s"), session=kw.get("session", "1"))
+
+
+def test_valid_no_hint():
+    r = A(LECTURE)
+    assert r["verdict"] == "valid" and r["hint"] is None
+
+
+def test_hint_does_not_leak_answer():
+    r = A(LECTURE.replace("ux | 2,u | 4,x", "ux | 2,u | 5,u"))
+    assert r["first_error"]["row"] == 1 and not leaks(r["hint"]["text"], r["first_error"])
+
+
+def test_leak_guard_blocks_llm():
+    class Bad:
+        def text(self, *a, **k): return "The answer is 4 via x"
+    f = {"kind": "relaxation_error", "severity": "error", "row": 1, "node": "w", "secret": {"dist": "4", "pred": ["x"]}}
+    assert make_hint(f, 1, Bad())["source"].startswith("template")
+
+
+def test_non_graph_assignment_cannot_verify():
+    r = analyze("1. Explain TCP slow start. 2. Draw the congestion window.", "slow start doubles cwnd", trace=Trace(tempfile.mkdtemp()))
+    assert r["verdict"] == "cannot_verify" and len(r["deliverables"]) == 2 and not r["first_error"]
+
+
+def test_memory_changes_recommendation():
+    s = Store(":memory:")
+    bank = json.load(open("data/problems.json"))
+    base = [p["id"] for p in s.recommend("x", bank)]
+    for sess in ("1", "2", "3"):
+        s.log("x", sess, "d1", "missing_forwarding_table")
+    after = [p["id"] for p in s.recommend("x", bank)]
+    assert after[0] in ("d2", "d5") and after != base
+
+
+def test_unreadable_not_logged():
+    s = Store(":memory:")
+    s.log("x", "1", "p", "unreadable_table")
+    assert s.weak_spots("x") == []
+
+
+def test_arithmetic_tool():
+    assert check_arithmetic("2+3*4", "14")["status"] == "correct"
+    assert check_arithmetic("2+3*4", "20")["status"] == "incorrect"
+    assert check_arithmetic("__import__('os')", "1")["status"] == "cannot_verify"
