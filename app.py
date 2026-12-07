@@ -5,6 +5,7 @@ from studybudd.pipeline import analyze
 from studybudd.store import Store
 from studybudd.llm import Gemini, LLMError
 from studybudd.trace import Trace
+from studybudd.transcribe import transcribe
 
 st.set_page_config(page_title="StudyBudd.ai", page_icon="📚")
 bank = json.load(open("data/problems.json"))
@@ -34,7 +35,23 @@ choice = st.selectbox("Assignment", ["Custom"] + [f"{p['id']}: {p['title']}" for
 default = "" if choice == "Custom" else next(p for p in bank if choice.startswith(p["id"] + ":"))["text"]
 problem = st.text_area("Assignment text (include edges like 'u-v 2' and 'source: u' for a checkable graph)", default, height=200)
 need_fwd = st.checkbox("Assignment asks for a forwarding table", value=True)
-work = st.text_area("Your work (table rows separated by |, e.g. 'ux | 2,u | 4,x | | 2,x | inf')", height=220)
+st.session_state.setdefault("work_text", "")
+photo = st.file_uploader("Or upload a photo of your handwritten work", type=["png", "jpg", "jpeg"])
+if photo is not None and st.button("Transcribe photo"):
+    if llm is None:
+        st.error("Photo transcription needs the Gemini key (see sidebar).")
+    else:
+        try:
+            tr = transcribe(llm, photo.getvalue(), photo.type or "image/png", Trace())
+            st.session_state["work_text"] = tr["text"]
+            st.session_state["unc"] = tr["uncertain"]
+        except LLMError as e:
+            st.error(f"Could not transcribe: {e}")
+if st.session_state.get("unc"):
+    st.warning("I was not sure about these. Please check them in the box below before continuing:")
+    for u in st.session_state["unc"]:
+        st.write(f"• {u.get('where','?')}: read as `{u.get('read_as','')}`, could be {', '.join(map(str, u.get('could_be', [])))}")
+work = st.text_area("Your work. If you uploaded a photo, this is what I read: fix anything wrong, then check.", key="work_text", height=240)
 
 if st.button("Check my work") and problem.strip() and work.strip():
     pid = "custom" if choice == "Custom" else choice.split(":")[0]

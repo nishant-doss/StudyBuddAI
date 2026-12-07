@@ -56,3 +56,16 @@ def test_arithmetic_tool():
     assert check_arithmetic("2+3*4", "14")["status"] == "correct"
     assert check_arithmetic("2+3*4", "20")["status"] == "incorrect"
     assert check_arithmetic("__import__('os')", "1")["status"] == "cannot_verify"
+
+
+def test_transcribe_normalizes_checks_and_infinity():
+    from studybudd.transcribe import normalize
+    raw = "N' | v | w\nu | 2,u | ∞\nux | ✓ | 4,x\nuxv | - | /\nforward: v=v, w=x"
+    out = normalize(raw).split("\n")
+    assert out[1] == "u | 2,u | inf" and out[2] == "ux |  | 4,x" and out[3] == "uxv |  | "
+
+
+def test_normalized_photo_text_checks_valid():
+    from studybudd.transcribe import normalize
+    raw = LECTURE.replace(" |  | ", " | ✓ | ").replace("| 2,x | inf\nuxvy", "| 2,x | inf\nuxvy")
+    assert A(normalize(raw))["verdict"] == "valid"
