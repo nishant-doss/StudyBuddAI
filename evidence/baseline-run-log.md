@@ -1,0 +1,20 @@
+# Baseline run log (code at git tag v1-baseline)
+
+Rule: results are recorded with NO manual edits to the transcription, so they measure the system, not the student's fixing.
+Success criteria for each case are in eval/cases.md (written before scoring).
+
+## Case 1: correct table (photo 01-case1.png)  -> PASS
+Transcribed every cell correctly (checks to blanks, infinity to inf, forward line read right). Verdict: Verified correct, no hint. Trace: traces/20261207-162531-da1685.jsonl
+
+## Case 2: old cost kept (photo 02-case2-old-cost.png)  -> PASS
+Verdict: First wrong step row 1, column w, "verified by tool". Hint at level 1 asked which two numbers were compared, no answer given.
+
+## Case 3: valid tie order (photo 03-case3-tie-order.png)  -> FAIL (expected: verified correct)
+Actual: "Cannot verify with a tool": row 3, 4, 5: N' lists ['r'] which are not nodes.
+Screenshots: evidence/screenshots/case3-transcription-flags.png, case3-result-cannot-verify.png
+Observations (do not fix before the experiments):
+- O1. The N' row labels were misread letter by letter: v read as r (uxyv -> uxyr), and the first letter of row 2 read as v ("vxy" instead of "uxy"). The numbers in the cells were all read correctly.
+- O2. The transcriber flagged the r/v labels (good) but also raised three false alarms ("inf, could be inf") that waste the student's attention.
+- O3. The "vxy" label was NOT flagged. If the r labels had been fixed by hand, row 2 would then fail as "N' dropped a node" (a false wrong-step claim).
+- O4. Good behaviour: with garbled labels the checker said "cannot verify" instead of claiming an error.
+Candidate cause: N' labels are redundant with which cells are blank, but the checker trusts the handwritten label letters.
