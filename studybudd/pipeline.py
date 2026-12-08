@@ -77,8 +77,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["sources"] = _src(first) if first else []
     report["omission_sources"] = [_src(o) for o in omissions]
     report["related"] = ground(docs, course, problem[:300], graph, k=2, trace=trace, kind="assignment") if (docs and report["verdict"] == "cannot_verify") else []
-    report["hint"] = make_hint(first, hint_level, llm, trace, report["sources"]) if first else None
-    report["omission_hints"] = [make_hint(o, 1, None) for o in omissions]
+    report["hint"] = make_hint(first, hint_level, llm, trace, report["sources"], src=(graph or {}).get("source")) if first else None
+    report["omission_hints"] = [make_hint(o, 1, None, src=(graph or {}).get("source")) for o in omissions]
     if store is not None:
         for f in report["findings"]:
             if f["severity"] in ("error", "omission") and f.get("trust") == "verified":

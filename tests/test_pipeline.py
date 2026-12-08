@@ -81,3 +81,17 @@ def test_transcribe_drops_flags_without_alternatives():
     from studybudd.transcribe import transcribe
     r = transcribe(Fake(), b"x")
     assert [u["where"] for u in r["uncertain"]] == ["row u, column v"]
+
+
+def test_forwarding_hint_names_source_and_blocks_destination_as_actor():
+    from studybudd.hints import make_hint, misframed_forwarding
+    f = {"kind": "wrong_forwarding", "severity": "error", "node": "l", "row": None, "secret": {"pred": ["i"]}}
+    assert "forwarding table at g" in make_hint(f, 1, None, src="g")["text"]
+    assert misframed_forwarding("How does node l determine its next hop?", f, "g")
+    assert misframed_forwarding("Which rule determines where node l should forward its packets?", f, "g")
+    assert not misframed_forwarding("Trace l back through its predecessors to g; which neighbour of g do you pass through last?", f, "g")
+
+    class Bad:
+        def text(self, prompt, system=None): return "How does node l determine its next hop to a destination?"
+    h = make_hint(f, 1, Bad(), src="g")
+    assert h["source"] == "template(blocked)" and "forwarding table at g" in h["text"]
