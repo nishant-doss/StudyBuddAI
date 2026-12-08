@@ -26,10 +26,11 @@ def _stems(t):
     return out
 
 
-def relevant(stmt, quote):
-    """The slide's quote must share real content with the statement, else a loosely related slide could 'support' anything."""
-    a, b = _stems(stmt), _stems(quote)
-    return len(a & b) >= min(len(a), max(2, -(-len(a) * 2 // 5)))
+def relevant(stmt, quote, title=""):
+    """The slide's quote (with its title) must share at least two content words with the statement, so a loosely related slide
+    cannot 'support' or 'contradict' anything. Deliberately modest: the student always sees the slide and the claim is labelled unverified."""
+    a, b = _stems(stmt), _stems(quote) | _stems(title)
+    return len(a & b) >= min(len(a), 2)
 
 
 def parse_tf(problem, work):
@@ -64,7 +65,9 @@ def check_tf(llm, docs, course, items, trace=None):
                 continue
             st = data.get("stance") if isinstance(data, dict) else None
             q = str(data.get("quote", "")) if isinstance(data, dict) else ""
-            if st in ("supports", "contradicts") and verify_quote(cand["text"], q) and relevant(stmt, q):
+            if trace:
+                trace.add("tf_stance", n=n, cite=cand["cite"], stance=st, quote=q[:120], quote_in_slide=verify_quote(cand["text"], q), relevant=relevant(stmt, q, cand.get('title', '')))
+            if st in ("supports", "contradicts") and verify_quote(cand["text"], q) and relevant(stmt, q, cand.get('title', '')):
                 stance, quote, p = st, q, cand
                 break
         if p is None:
