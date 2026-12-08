@@ -62,10 +62,10 @@ def cite(h):
     return f"{h['doc'].rsplit('.', 1)[0]}, {h['label']}"
 
 
-def ground(docs, course, query, graph=None, k=2, trace=None, kind=None):
+def ground(docs, course, query, graph=None, k=2, trace=None, kind=None, min_cov=0.75):
     if docs is None or not query:
         return []
-    hits = docs.search(query, course, k=k + 4)
+    hits = docs.search(query, course, k=k + 4, min_cov=min_cov)
     kept = [h for h in hits if not same_example(graph, h["text"])]
     dropped = [h["label"] for h in hits if h not in kept]
     out = []

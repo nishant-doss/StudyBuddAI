@@ -165,7 +165,7 @@ class _Docs:
     def __init__(self, text):
         self.text = text
 
-    def search(self, q, course, k=3):
+    def search(self, q, course, k=3, **kw):
         return [{"doc": "lec.pdf", "label": "slide 4", "text": self.text, "excerpt": self.text[:80], "score": 1.0}]
 
 

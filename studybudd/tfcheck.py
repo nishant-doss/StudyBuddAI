@@ -53,21 +53,21 @@ def check_tf(llm, docs, course, items, trace=None):
         if ans is None:
             continue
         checked += 1
-        passages = ground(docs, course, stmt, None, k=1, trace=trace, kind="tf")
-        if not passages:
-            uncovered += 1
-            continue
-        p = passages[0]
-        try:
-            content = llm.generate([{"role": "user", "parts": [{"text": f"<statement>{stmt}</statement>\n<passage>{p['cite']}: {p['text'][:1500]}</passage>"}]}],
-                                   system=SYSTEM, json_mode=True)
-            data = json.loads("".join(x.get("text", "") for x in content.get("parts", [])))
-        except (LLMError, ValueError, AttributeError):
-            uncovered += 1
-            continue
-        stance = data.get("stance") if isinstance(data, dict) else None
-        quote = str(data.get("quote", "")) if isinstance(data, dict) else ""
-        if stance not in ("supports", "contradicts") or not verify_quote(p["text"], quote) or not relevant(stmt, quote):
+        passages = ground(docs, course, stmt, None, k=3, trace=trace, kind="tf", min_cov=0.3)  # a sentence rarely has every word on one slide; the quote check below is the real gate
+        stance, quote, p = None, "", None
+        for cand in passages:
+            try:
+                content = llm.generate([{"role": "user", "parts": [{"text": f"<statement>{stmt}</statement>\n<passage>{cand['cite']}: {cand['text'][:1500]}</passage>"}]}],
+                                       system=SYSTEM, json_mode=True)
+                data = json.loads("".join(x.get("text", "") for x in content.get("parts", [])))
+            except (LLMError, ValueError, AttributeError):
+                continue
+            st = data.get("stance") if isinstance(data, dict) else None
+            q = str(data.get("quote", "")) if isinstance(data, dict) else ""
+            if st in ("supports", "contradicts") and verify_quote(cand["text"], q) and relevant(stmt, q):
+                stance, quote, p = st, q, cand
+                break
+        if p is None:
             uncovered += 1
             continue
         if (stance == "contradicts" and ans == "true") or (stance == "supports" and ans == "false"):
