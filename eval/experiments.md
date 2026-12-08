@@ -35,7 +35,23 @@ Unit tests: 28 -> 31 (misread label rebuilt + noted; a real wrong-number-added e
 3. P3: cases 2 and 7 (d1, relevant slide withheld) show no source at all.
 4. No change to any checker verdict (retest.py stays 6/8, the same 8 baseline results).
 **Change:** studybudd/docs.py search(): a passage qualifies only if the query shares a term with its title, or covers >=75% of the query's terms (was: >=40% coverage). Nothing else.
-**Result:** (to fill in)
+**Result, iteration 1 (title gate; evidence/exp2-retrieval-before.txt vs evidence/exp2-it1-title-gate.txt):**
+| | P1 cases with an irrelevant source | irrelevant slides shown | P2 (4 cases keep a relevant slide) | P3 (d1 cases show nothing) |
+|---|---|---|---|---|
+| before | 4 (cases 2,5,7,B) | 6 | 4/4 | 0/2 |
+| after, title gate | 4 (cases 2,4,7,A) | 4 | 4/4 | 0/2 |
+Criteria NOT met. The slide count fell (6 to 4) and the count-to-infinity slide is gone, but the title gate let "Processing BGP Updates" (lecture 16 slide 18) through for the d1 cases, because the generic word "update" is in its title. Two further findings from inspecting the failures, recorded as post-hoc:
+- **My relevant list was wrong for forwarding.** Lecture 13 slide 13 (the example) ends with "Forwarding table at u" and "each router's predecessor gives its link in the least-cost-path tree", so it IS relevant to forwarding findings (cases 4, A for d2/d5, a different graph than the slide, so no leak). Corrected list below.
+- **P3 was mis-specified.** Slide 12 (title only, 48 characters of text) is on the relevant list, so showing it for d1 is not wrong, just empty.
+**Decision after iteration 1: REVISE** (the gate is the wrong mechanism, the label list needed fixing).
+
+### Iteration 2 (revise). Criteria fixed BEFORE scoring iteration 2
+Corrected relevant list: forwarding findings: lecture 14 slide 7, lecture 13 slide 3, 8 or 13. Table-step findings unchanged (lecture 13 slide 12 or 13).
+Held-out check (guards against tuning to six cases), queries given directly, top 3, relevant slides chosen from slide titles BEFORE running:
+H1 "BGP local preference" -> 16/13. H2 "count to infinity distance vector loops" -> 14/25, 14/26. H3 "Bellman-Ford equation" -> 14/18, 14/19. H4 "IP TTL loop prevention" -> nothing (lecture 11 is not in the pack). H5 "link state reliable flooding LSA" -> 14/5, 14/6. H6 "routing convergence time after link failure" -> 14/8, 14/9, 14/10. H7 "chocolate cake recipe" -> nothing.
+Criteria: Q1 no irrelevant slide shown in any of the 6 cases. Q2 cases 4,5,A,B keep a relevant slide. Q3 cases 2,7 show nothing, or only slide 12. Q4 retest.py still 6/8. Q5 held-out: H1,H2,H3,H5,H6 each show >=1 relevant slide and no irrelevant one; H4 and H7 show nothing.
+**Change (iteration 2):** remove the title gate; a passage qualifies on term coverage >=75% only.
+**Result, iteration 2:** (to fill in)
 **Decision:** (to fill in)
 
 ## Experiment 3 (planned): model-review tier for non-Dijkstra work (baseline case 6)
