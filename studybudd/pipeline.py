@@ -43,10 +43,14 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     if dres is not None:
         report["findings"] += dres["findings"]
         report["verdict"] = dres["verdict"]
+        if report["verdict"] == "valid" and any(f["kind"] == "arithmetic_error" for f in report["findings"]):
+            report["verdict"] = "error"  # a verified arithmetic mistake outranks a correct table
     elif graph is None:
         report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
                                "any comments are model review and may be wrong.")
         report["verdict"] = "cannot_verify"
+    if report["verdict"] == "cannot_verify" and any(f["kind"] == "arithmetic_error" for f in report["findings"]):
+        report["verdict"] = "error"  # the tool did verify a mistake, even though the rest cannot be checked
     if not report["deliverables"]:
         report["deliverables"] = heuristic_deliverables(problem)
     report["review_items"] = []
@@ -62,7 +66,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     # tag trust
     for f in report["findings"]:
         f.setdefault("trust", "verified")
-    errors = [f for f in report["findings"] if f["severity"] == "error"]
+    errors = sorted([f for f in report["findings"] if f["severity"] == "error"], key=lambda f: f["kind"] == "arithmetic_error")  # table errors first
     omissions = [f for f in report["findings"] if f["severity"] == "omission"]
     report["review_notes"] = [f for f in report["findings"] if f["severity"] == "review"]
     first = errors[0] if errors else None
@@ -72,6 +76,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["verified_ok"] = [f for f in report["findings"] if f["kind"] == "arithmetic_verified"]
     report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
     def _src(f):
+        if f["kind"].startswith("arithmetic"):
+            return []  # arithmetic mistakes are not a course-topic question; do not retrieve unrelated slides
         q = KIND_QUERY.get(f["kind"]) or problem[:300]
         return ground(docs, course, q, graph, k=2, trace=trace, kind=f["kind"])
     report["sources"] = _src(first) if first else []

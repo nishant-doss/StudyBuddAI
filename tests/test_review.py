@@ -73,3 +73,61 @@ def test_correct_arithmetic_is_shown_as_verified_not_as_a_problem():
             return {"parts": [{"functionCall": {"name": "check_arithmetic", "args": {"expression": "2**3", "claimed": "8"}}}]}
     r = analyze("State 2^3.", "2^3 = 8", llm=Calc(), trace=Trace(tempfile.mkdtemp()))
     assert [v["kind"] for v in r["verified_ok"]] == ["arithmetic_verified"] and r["unverified"] == [] and r["first_error"] is None
+
+
+class Scripted:
+    """Fake agent LLM: replays the given list of tool-call turns, then answers."""
+    def __init__(self, turns):
+        self.turns = list(turns)
+        self.seen = []
+
+    def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+        if json_mode:
+            return {"parts": [{"text": json.dumps({"items": [], "concerns": []})}]}
+        self.seen.append(contents[-1]["parts"][0])
+        if self.turns:
+            return {"parts": [{"functionCall": c} for c in self.turns.pop(0)]}
+        return {"parts": [{"text": "done"}]}
+
+
+def _run(problem, work, turns, need_fwd=True):
+    llm = Scripted(turns)
+    return analyze(problem, work, llm=llm, need_fwd=need_fwd, trace=Trace(tempfile.mkdtemp())), llm
+
+
+def test_invented_arithmetic_expression_is_rejected_with_an_actionable_error():
+    r, llm = _run("State the window after 3 RTTs.", "it is 2, 4, then 8 (2^3 = 8).",
+                  [[{"name": "check_arithmetic", "args": {"expression": "1*2*2*2", "claimed": "8"}}]])
+    assert r["verified_ok"] == [] and r["unverified"] == []
+    err = llm.seen[-1]["functionResponse"]["response"]["error"]
+    assert "does not appear in the student's work" in err and "15*4+6" in err
+
+
+def test_copied_equation_is_checked():
+    r, _ = _run("State the window after 3 RTTs.", "it is 8 (2^3 = 8).",
+                [[{"name": "check_arithmetic", "args": {"expression": "2^3", "claimed": "8"}}]])
+    assert [v["kind"] for v in r["verified_ok"]] == ["arithmetic_verified"]
+
+
+def test_arithmetic_error_alone_gives_verdict_error_and_a_visible_first_error():
+    r, _ = _run("Total packets?", "15*4+6 = 70", [[{"name": "check_arithmetic", "args": {"expression": "15*4+6", "claimed": "70"}}]])
+    assert r["verdict"] == "error" and r["first_error"]["kind"] == "arithmetic_error"
+    assert r["sources"] == [] and r["hint"]["text"] == "Recheck that calculation step by step."
+
+
+def test_arithmetic_error_outranks_a_correct_table():
+    work = open(os.path.join(os.path.dirname(__file__), "..", "eval", "fixtures", "case1.txt")).read() + "\ntotal: 1 + 1 + 2 = 5"
+    problem = "Run Dijkstra from u and give the table. Then compute the path cost.\nsource: u\nu-v 2\nu-x 1\nu-w 5\nv-x 2\nv-w 3\nx-w 3\nx-y 1\nw-y 1\nw-z 5\ny-z 2"
+    r, _ = _run(problem, work, [[{"name": "check_dijkstra_table", "args": {}}, {"name": "check_arithmetic", "args": {"expression": "1+1+2", "claimed": "5"}}]])
+    assert r["verdict"] == "error" and r["first_error"]["kind"] == "arithmetic_error"
+
+
+def test_need_forwarding_comes_from_the_app_not_from_the_model():
+    problem = "Run Dijkstra from u.\nsource: u\nu-v 2\nu-x 1\nv-x 2"
+    r, _ = _run(problem, "N' | v | x\nu | 2,u | 1,u\nux | 2,u |\nuxv | | \n", [[{"name": "check_dijkstra_table", "args": {"need_forwarding": False}}]], need_fwd=True)
+    assert any(f["kind"] == "missing_forwarding_table" for f in r["findings"])
+
+
+def test_unknown_tool_error_lists_valid_tools():
+    _, llm = _run("x", "y", [[{"name": "delete_everything", "args": {}}]])
+    assert "check_dijkstra_table" in llm.seen[-1]["functionResponse"]["response"]["error"]

@@ -96,7 +96,7 @@ def make_hint(f, level, llm=None, trace=None, passages=None, src=None):
     base = template_hint(f, level, src=src)
     if trace:
         trace.add("hint_ctx", kind=f["kind"], src=src, node=f.get("node"))
-    if llm is None or f["severity"] == "unverified":
+    if llm is None or f["severity"] == "unverified" or f["kind"] == "arithmetic_error":
         return {"text": base, "source": "template", "basis": "template"}
     from .llm import LLMError
     try:

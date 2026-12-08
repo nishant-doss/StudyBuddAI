@@ -103,7 +103,7 @@ if clicked and confirmed and problem.strip() and work.strip():
     st.write(labels.get(r["verdict"], r["verdict"]), f"  (mode: {r['mode']})")
     if r["first_error"]:
         fe = r["first_error"]
-        where = f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")
+        where = f"calculation {fe['detail'].split(':')[0]}" if fe["kind"] == "arithmetic_error" else f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")
         st.error(f"First wrong step: {where}. [verified by tool]")
         basis = {"template": "rule-based hint", "model": "model's own knowledge", "both": "model, using your materials"}.get(r["hint"].get("basis"), "")
         st.info("Hint: " + r["hint"]["text"] + (f"  \n*({basis})*" if basis else ""))
