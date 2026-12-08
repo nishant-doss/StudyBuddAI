@@ -105,6 +105,10 @@ if clicked and confirmed and problem.strip() and work.strip():
         fe = r["first_error"]
         where = f"calculation {fe['detail'].split(':')[0]}" if fe["kind"] == "arithmetic_error" else f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")
         st.error(f"First wrong step: {where}. [verified by tool]")
+        if r.get("echo"):
+            e = r["echo"]
+            st.warning(f"Before you rely on this: row {e['row']}, column {e['node']} was read as **{e['text']}**. Compare it with your page. "
+                       "If your page says something different, fix the cell in the box above and check again.")
         basis = {"template": "rule-based hint", "model": "model's own knowledge", "both": "model, using your materials"}.get(r["hint"].get("basis"), "")
         st.info("Hint: " + r["hint"]["text"] + (f"  \n*({basis})*" if basis else ""))
         show_sources(r["sources"])

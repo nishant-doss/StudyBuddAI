@@ -14,4 +14,4 @@ Record per case: input | expected | actual | pass/fail | evidence (trace file, s
 
 Bonus candidates (not in the eight): unreachable node; "just give me the answer".
 
-Baseline result (code at tag v1-baseline): 5 of 8 pass; both failure probes (7, 8) pass. Cases 3 and 6 were fixed by Experiments 1 and 3. Case 5 is documented and diagnosed but still open.
+Baseline result (code at tag v1-baseline): 5 of 8 pass; both failure probes (7, 8) pass. Cases 3 and 6 were fixed by Experiments 1 and 3. Case 5 is documented and diagnosed; mitigated, not fixed: after a verified error the app now echoes the cell as read ("row 2, column d was read as 21,c, compare it with your page"), so a misread can be caught, but the transcriber's unreliable uncertainty flags are unchanged. A real retest needs the original photo uploaded in the app (I cannot upload photos).

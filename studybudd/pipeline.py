@@ -71,6 +71,14 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["review_notes"] = [f for f in report["findings"] if f["severity"] == "review"]
     first = errors[0] if errors else None
     report["first_error"] = first
+    report["echo"] = None
+    if first and isinstance(first.get("row"), int) and first.get("node") and graph is not None:
+        sub = parse_submission(work, graph["nodes"])
+        row = next((r for r in sub["rows"] if r["index"] == first["row"]), None)
+        c = row["cells"].get(first["node"]) if row else None
+        if isinstance(c, tuple):
+            d, pred = c
+            report["echo"] = {"row": first["row"], "node": first["node"], "text": ("inf" if d == float("inf") else "%g" % d) + (f",{pred}" if pred else "")}
     report["omissions"] = omissions
     report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note" and f["kind"] == "label_rebuilt"]
     report["verified_ok"] = [f for f in report["findings"] if f["kind"] == "arithmetic_verified"]

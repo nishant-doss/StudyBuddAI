@@ -149,3 +149,12 @@ def test_llm_retries_rate_limits_then_gives_up_cleanly(monkeypatch):
         g.text("hi"); assert False
     except llm.LLMError as e:
         assert "429" in str(e) or "HTTPError" in str(e)
+
+
+def test_error_echoes_the_cell_as_read_so_a_misread_can_be_caught_without_leaking_the_answer():
+    from studybudd.hints import leaks
+    problem = "Run Dijkstra from a and give the table.\nsource: a\na-b 7\na-c 9\na-f 14\nb-c 10\nb-d 15\nc-d 11\nc-f 2\nd-e 6\ne-f 9"
+    work = open(os.path.join(os.path.dirname(__file__), "..", "eval", "fixtures", "extraB_item6.txt")).read()
+    r = analyze(problem, work, need_fwd=False)
+    assert r["first_error"]["node"] == "d" and r["echo"] == {"row": 2, "node": "d", "text": "22,b"}
+    assert not leaks(f"read as {r['echo']['text']}", r["first_error"])  # the echo is the student's own text, not the answer
