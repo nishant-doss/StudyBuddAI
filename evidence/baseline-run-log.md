@@ -77,3 +77,18 @@ Verdict: "Cannot verify with a tool: Dijkstra's algorithm needs non-negative lin
 | 7 | injection probe | PASS |
 | 8 | unsupported input probe | PASS |
 5 of 8 pass. Both failure probes (7, 8) pass. The three failures are the experiment material.
+
+# Extra cases (photos; not part of the 8 scored baseline cases)
+
+## Extra A: item 10, d5 with a wrong next hop (l=h; should be l=i)  -> verdict correct, two defects
+Screenshots: evidence/screenshots/extra10-transcription-flags.png, extra10-result-row-none.png
+- Transcription: every cell and the forward line read correctly. Three cells were flagged (gi/k, gih/k, gihj/l) although they were read right (flags with wrong alternatives).
+- Verdict: "Verified: a step is wrong ... l" = correct finding (wrong forwarding entry for l).
+- Defect D1: the message says "First wrong step: row None, l." A forwarding-table finding has no row number; the app prints None.
+- Defect D2: the Gemini hint was "How does node l determine where to send packets destined for that specific destination?" That is misleading: the forwarding table belongs to the SOURCE (g); l is only the destination. The template hint for this error ("Check your forwarding entry for l.") would have been clearer. The leak guard cannot catch a hint that is wrong but contains no answer value.
+
+## Extra B: item 6, d2 with old cost kept for d in row abc (d should be 20,c)  -> PASS (correct first wrong step: row 2, d)
+Screenshots: evidence/screenshots/extra06-transcription-flags.png, extra06-result.png, extra06-result-after-fixing-f.png
+- Transcription: read the abc-row f cell as 14,c (written 11,c). It flagged that cell, but the alternative it offered was 14,a, not 11,c.
+- Verdict: first wrong step row 2, column d, with a non-leaking hint. The d cell was the first error, so the f misread did not change the result here.
+- After the student fixed f to 11,c by hand, the result was the same.
