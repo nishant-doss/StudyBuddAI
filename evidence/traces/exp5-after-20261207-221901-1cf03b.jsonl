@@ -1,0 +1,6 @@
+{"t": 1796710741.121, "event": "input", "problem_id": "custom", "student": "e5b-test", "problem": "Run Dijkstra from u and give the table.\nsource: u\nu-v 2\nu-x 1\nu-w 5\nv-x 2\nv-w 3\nx-w 3\nx-y 1\nw-y 1\nw-z 5\ny-z 2", "work": "N' | v | w | x | y | z\nu | 2,u | 5,u | 1,u | inf | inf\nux | 2,u | 4,x |  | 2,x | inf\nuxv |  | 4,x |  | 2,x | inf\nuxvy |  | 3,y |  |  | 4,y\nuxvyw |  |  |  |  | 4,y\nuxvywz |  |  |  |  | \n", "mode": "agent"}
+{"t": 1796710741.121, "event": "agent_start", "tools": ["list_deliverables", "check_dijkstra_table", "check_arithmetic"], "dijkstra_params": []}
+{"t": 1796710750.871, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Dijkstra table"]}, "result": {"recorded": 1}}
+{"t": 1796710750.872, "event": "tool_call", "name": "check_dijkstra_table", "args": {}, "result": {"verdict": "valid", "n_findings": 0}}
+{"t": 1796710777.523, "event": "state_update", "student": "e5b-test", "logged": []}
+{"t": 1796710777.524, "event": "report", "verdict": "valid", "first_error": null, "hint": null, "n_omissions": 0}
