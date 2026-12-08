@@ -28,7 +28,7 @@ def _finding(kind, severity, detail, **extra):
 
 def review(llm, problem, work, requirements, passages=None, trace=None):
     """Returns {'items': [...], 'findings': [...]} or None if the model call/JSON fails."""
-    reqs = [r for r in requirements if r][:12]
+    reqs = [r for r in requirements if r][:20]
     if not reqs:
         return None
     prompt = (f"<assignment>\n{problem}\n</assignment>\n<requirements>\n" + "\n".join(f"- {r}" for r in reqs) + "\n</requirements>\n"
@@ -66,6 +66,10 @@ def review(llm, problem, work, requirements, passages=None, trace=None):
         idx = c.get("passage")
         findings.append(_finding("model_concern", "review", str(c.get("issue", ""))[:300], quote=str(c["quote"])[:200],
                                  passage=(idx - 1) if isinstance(idx, int) and passages and 1 <= idx <= len(passages) else None))
+    seen = {" ".join(i["requirement"].lower().split()) for i in items}
+    for r in reqs:  # the model must answer for every part; a part it skipped is reported as unclear, never silently dropped
+        if " ".join(r.lower().split())[:160] not in seen:
+            items.append({"requirement": r[:160], "status": "unclear", "evidence": "", "note": "the model gave no answer for this part"})
     if trace:
         trace.add("review", items=items, n_concerns=sum(1 for f in findings if f["kind"] == "model_concern"))
     return {"items": items, "findings": findings}

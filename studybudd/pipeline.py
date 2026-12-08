@@ -9,7 +9,7 @@ from .review import review
 
 def heuristic_deliverables(problem):
     """Split on '1.' / '(a)' / bullets, even when written inline; else fall back to instruction verbs."""
-    parts = re.split(r"(?:(?<=\s)|^)(?:\d+[.)]|\([a-z]\)|[a-z]\)|[-*•])\s+", problem)
+    parts = re.split(r"(?:(?<=\s)|^)(?:Q\d+[.:)]?|Part\s+\d+[.:)]?|\d+[.)]|\([a-z]\)|[a-z]\)|[-*•])\s+", problem, flags=re.I)
     parts = [p.strip() for p in parts[1:] if p.strip()]
     if len(parts) >= 2:
         return [p[:120] for p in parts][:12]
@@ -41,13 +41,18 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     dres = None
     if agent_out is not None:
         report["deliverables"] = agent_out["deliverables"]
+        det = [d for d in heuristic_deliverables(problem)]
+        numbered = len(re.findall(r"(?:^|\s)(?:Q\d+|Part\s+\d+|\d+[.)])\s", problem, re.I)) >= 2
+        if numbered and len(det) > len(report["deliverables"]):  # the model dropped numbered parts: code counts them
+            trace.add("deliverables_mismatch", model=len(report["deliverables"]), parsed=len(det))
+            report["deliverables"] = det
         dres = next((r for r in agent_out["results"] if r.get("tool") == "check_dijkstra_table"), None)
         for r in agent_out["results"]:
             if r.get("tool") == "check_arithmetic":
                 st = r["result"]["status"]
                 report["findings"].append({"row": None, "kind": {"incorrect": "arithmetic_error", "correct": "arithmetic_verified"}.get(st, "arithmetic_unverified"),
                     "severity": {"incorrect": "error", "correct": "note"}.get(st, "unverified"), "node": None,
-                    "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}", "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
+                    "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}" + (f" ({r['result']['reason']})" if r["result"].get("reason") else ""), "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
     if dres is None and graph is not None:  # the agent may skip the tool (or only call another one): the checker still runs
         dres = check_table(graph, parse_submission(work, graph["nodes"]), need_fwd)
         trace.add("tool_call", name="check_dijkstra_table", args={"need_forwarding": need_fwd}, result={"verdict": dres["verdict"], "n_findings": len(dres["findings"])})
@@ -70,6 +75,10 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         rv = review(llm, problem, work, report["deliverables"], rp, trace)
         if rv:
             report["review_items"] = rv["items"]
+            n = len(rv["items"])
+            report["review_summary"] = (f"Model review looked at {n} of {len(report['deliverables'])} parts: "
+                                        f"{sum(i['status'] == 'addressed' for i in rv['items'])} look addressed, "
+                                        f"{sum(i['status'] == 'unclear' for i in rv['items'])} unclear, {sum(i['status'] == 'missing' for i in rv['items'])} missing.")
             for f in rv["findings"]:
                 if f.get("passage") is not None:
                     f["source"] = rp[f["passage"]]

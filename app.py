@@ -136,11 +136,13 @@ if clicked and confirmed and problem.strip() and work.strip():
     for n in r["label_notes"]:
         st.info(n["detail"] + " [checker note]")
     for v in r.get("verified_ok", []):
-        st.success(f"✓ {v['detail'].replace(': correct', '')} [verified by tool]")
+        st.success(f"Calculation check: {v['detail'].replace(': correct', '')} is arithmetically right. This checks only the calculation, not your reasoning or whether it answers the question.")
     for u in r["unverified"]:
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:
         st.write(n)
+    if r.get("review_summary"):
+        st.caption(r["review_summary"] + " This is not a check that your answers are correct: a tool cannot verify them, and the model can be wrong.")
     for f in r.get("review_notes", []):
         st.info(f"🤖 Model review (not verified): {f['detail']}  \nYou wrote: “{f['quote']}”")
         if f.get("source"):

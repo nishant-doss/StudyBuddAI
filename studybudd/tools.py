@@ -55,6 +55,10 @@ def check_arithmetic(expression, claimed):
         d = _decimals(claimed)
         # a student who rounds (10/3 = 3.33) is not wrong: accept the value rounded to the decimals they wrote
         ok = abs(value - claimed_v) <= (0.5 * 10 ** -d + 1e-9 if d else 1e-6 * max(1, abs(value)))
+        if not ok and value != 0 and claimed_v != 0:
+            ratio = abs(claimed_v / value)
+            if any(abs(ratio / 10.0 ** k - 1) < 1e-6 for k in (-12, -9, -6, -3, 3, 6, 9, 12)):
+                return {"status": "cannot_verify", "reason": "the numbers match up to a power of ten (a unit change such as seconds vs microseconds); check your units"}
         return {"status": "correct" if ok else "incorrect", "secret": {"dist": ("%g" % value)}}
     except (OverflowError, TypeError, ValueError):
         return {"status": "cannot_verify", "reason": "the value is too large to compare"}

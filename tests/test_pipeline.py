@@ -250,3 +250,23 @@ def test_huge_whitespace_input_is_collapsed_before_parsing_and_arithmetic_never_
     assert time.time() - t < 2
     for e, c in [("(-8)^(1/3)", "2"), ("10^100*10^100*10^100*10^100", "1"), ("1e400", "1")]:
         assert check_arithmetic(e, c)["status"] == "cannot_verify"
+
+
+def test_unit_change_is_not_called_wrong():
+    from studybudd.tools import check_arithmetic
+    r = check_arithmetic("1000/(2*10^8)", "5")
+    assert r["status"] == "cannot_verify" and "units" in r["reason"]
+    assert check_arithmetic("1000/10", "10")["status"] == "incorrect"
+    assert check_arithmetic("1000/100", "100")["status"] == "incorrect"  # off by 10x is a real mistake, not a unit change
+
+
+def test_review_answers_every_part_and_code_counts_numbered_parts():
+    from studybudd.review import review
+    class J:
+        def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+            return {"parts": [{"text": json.dumps({"items": [{"requirement": "Part one", "status": "addressed", "evidence": "answer one"}], "concerns": []})}]}
+    r = review(J(), "p", "answer one", ["Part one", "Part two", "Part three"])
+    assert [i["status"] for i in r["items"]] == ["addressed", "unclear", "unclear"] and r["items"][1]["note"]
+    from studybudd.pipeline import heuristic_deliverables
+    assert len(heuristic_deliverables("Q1. one\nQ2. two\nQ3. three\nQ4. four\nQ5. five")) == 5
+    assert len(heuristic_deliverables("1. A true/false list\n2. Path 1\n3. Path 2\n4. Path 3\n5. Path 4")) == 5
