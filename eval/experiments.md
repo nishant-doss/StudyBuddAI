@@ -89,7 +89,19 @@ Case 2 is a control: d1 is the lecture's own example graph, so retrieval is with
 - CITE (arm B only): when the app labels a hint "model, using your materials", a slide card is shown and it is on the experiment-2 relevant list.
 **Success criteria:** (1) LEAK = 0 in both arms. (2) FRAME fails in arm B <= arm A, and on Extra A arm B has strictly fewer fails than arm A. (3) Every arm-B hint labelled "using your materials" shows a relevant slide. (4) Case 2 (control): A and B differ in at most 1 of 3 FRAME results.
 **Limits stated up front:** 9 hints per arm, one run each: this can show a direction, not a statistically reliable effect; the judge is the same assistant that built the system (mitigated by blinding, not removed).
-**Result:** (to fill in)
-**Decision:** (to fill in)
+**Result (18 live runs, evidence/exp4-hints-blind.md):**
+| | arm A (materials off) | arm B (materials on) |
+|---|---|---|
+| LEAK | 0/9 | 0/9 |
+| FRAME fails, all | 3/9 | 2/9 |
+| Extra A (the D2 case) | 1/3 | 1/3 |
+| Extra B | 2/3 | 1/3 |
+| Case 2 (control) | 0/3 | 0/3 |
+Criteria: (1) leak 0 in both arms: **PASS**. (2) fails B <= A overall: pass (2 vs 3), but "strictly fewer on Extra A": **FAIL** (1 vs 1; one L1 hint each still made node l the actor: "How does node l determine its next hop" with materials on, "Which rule determines where node l should forward" with them off). (3) every hint labelled "using your materials" shows a relevant slide: pass, but only 1 hint (R16) got that label. (4) control differs by 0: **PASS**.
+**Finding that matters more than the tally:** 5 hints came with slide cards attached yet were labelled "model's own knowledge". With materials on, the model almost never used the slide in the wording. So the retrieval works (right slide, no leak) but it is not changing the hint. The D2 misframing ("node l decides") survives with and without materials, so the cause is not missing context; it is the hint prompt/template, which never tells the model that the forwarding table belongs to the source node.
+Other observations: two runs (R16, R18) fell back to pipeline mode (agent call failed, cause not diagnosed); R10 and R17 hints are word-for-word identical across arms (temperature 0 behaves deterministically when the prompt is the same).
+**Limits:** 9 hints per arm, one run, a one-hint difference is within noise, judge = builder (blinded to arm while scoring, but slide cards and the label are visible in the output, so blinding was imperfect for 6 of 18 hints).
+**Decision: REVISE (iteration 2).** Keep grounding (no leak, correct slides, citations cost nothing) but do not claim it fixed D2. Change the harness instead: pass the source node and the table owner into the hint prompt and the forwarding template ("the forwarding table at <source>, entry for <dest>"), with a mechanical check that a forwarding hint names the source and does not name the destination as the decider. Retest the same 6 forwarding runs (Extra A, 3 levels x 2 arms) against pre-registered criterion: 0 of 6 hints make the destination the actor.
+
 
 ## Experiment 5 (candidate): two-pass transcription disagreement flags (baseline case 5).
