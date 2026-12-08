@@ -1,24 +1,27 @@
+"""Generic behaviour tests for the simulators, on small made-up topologies (nothing exam-specific)."""
 from studybudd.netsim import dv_rounds, as_path_check, INF
 
-E = {("X", "A"): 1, ("A", "B"): 1, ("A", "D"): 1, ("B", "C"): 1, ("D", "C"): 10}
-CP = {("C", "A"), ("D", "A"), ("D", "B"), ("F", "C"), ("G", "C"), ("G", "D"), ("H", "D"), ("I", "D"), ("I", "E"), ("J", "E"), ("E", "B")}
-PE = {frozenset(p) for p in [("A", "B"), ("C", "D"), ("D", "E")]}
+
+def test_dv_converged_start_and_link_failure_without_poison():
+    # chain S-a-b plus a long backup a-c-b; fail S-a, then a and b count up through each other
+    e = {("S", "a"): 1, ("a", "b"): 1, ("b", "c"): 1, ("a", "c"): 5}
+    h = dv_rounds(e, "S", ("S", "a"), False, 4)
+    assert h[0] == {"a": 1, "b": 2, "c": 3}
+    assert h[1]["a"] == 3 and h[1]["b"] == 2  # a falls back on b's stale advert
 
 
-def row(h, r):
-    return [h[r][n] for n in "ABCD"]
+def test_dv_poison_reverse_never_advertises_back_to_next_hop():
+    e = {("S", "a"): 1, ("a", "b"): 1}
+    h = dv_rounds(e, "S", ("S", "a"), True, 3)
+    assert h[1]["a"] == INF and h[3]["a"] == INF and h[3]["b"] == INF  # two-node loop does not count up
 
 
-def test_q4_round0_and_no_poison_pattern():
-    h = dv_rounds(E, "X", ("X", "A"), False, 5)
-    assert row(h, 0) == [1, 2, 3, 2]
-    assert row(h, 1) == [3, 2, 3, 2]  # official key
-    assert row(h, 2) == [3, 4, 3, 4]
-
-
-def test_q5_official_key():
-    ok = lambda p: as_path_check(CP, PE, p.split())[0]
-    assert ok("G C A B E J") and ok("J E D G") and ok("H D I")
-    assert not ok("F C D B E J") and not ok("H D E B A C G")
-    assert "C D B" in as_path_check(CP, PE, "F C D B E J".split())[1]
-    assert "D E B" in as_path_check(CP, PE, "H D E B A C G".split())[1]
+def test_as_path_valley_free():
+    cp = {("c1", "p"), ("c2", "p"), ("p", "top")}
+    peers = {frozenset(("p", "q")), frozenset(("q", "r"))}
+    ok = lambda s: as_path_check(cp, peers, s.split())
+    assert ok("c1 p c2")[0] and ok("c1 p top")[0]
+    assert ok("top p c1")[0]
+    v, why = ok("p q r")  # q exports a peer route to a peer
+    assert not v and "q" in why
+    assert not ok("c1 c2")[0]  # not neighbours

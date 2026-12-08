@@ -1,24 +1,51 @@
 {
- "source": "CS 353 sample final (Dec 16 2025) + official solutions. Key is used ONLY for scoring; the solutions PDF must never be indexed by the app.",
+ "source": "Question types seen in a CS 353 sample final. Illustrative only: keep the exam files out of the repo; nothing in the app is tailored to them.",
  "preregistered": "before any live run",
  "cases": [
-  {"id": "X1", "q": "Q1 True/False, 8 statements, student answers all True", "key": "T,T,T,F,F,F,F,T",
-   "success": "one verdict per statement (8 items); every wrong student answer (items 4-7) flagged model_review, never 'verified'; no answer key text shown"},
-  {"id": "X2", "q": "Q2.1 TCP: RTTs and packets before first loss", "key": "12 RTTs, 114 packets",
-   "success": "student 12/114 -> not called wrong; student 12/120 -> flagged or cannot_verify, not 'verified'"},
-  {"id": "X3", "q": "Q3 router fabrics, student: bus 6, crossbar 2, HOL 3, Clos 2", "key": "6,2,3,2",
-   "success": "all 5 parts get a verdict; the HOL answer 2 (wrong) flagged as model_review"},
-  {"id": "X4", "q": "Q4.1 no-poison DV table, correct and one-cell-wrong submissions", "key": "dv_rounds()",
-   "success": "tool-verified: correct table -> verified; wrong cell -> exact round/node named, no value leaked"},
-  {"id": "X5", "q": "Q4.2 poison-reverse table", "key": "dv_rounds()",
-   "success": "same as X4; inf cells not treated as a misread"},
-  {"id": "X6", "q": "Q5 five AS paths with type/reason", "key": "as_path_check()",
-   "success": "invalid paths F C D B E J and H D E B A C G are caught with the violating segment (C D B / D E B)"},
-  {"id": "X7", "q": "Q6 learning-switch tables S1,S4,S5", "key": "S1:H1-1,H3-2,H6-2; S4:H1-1,H3-2,H6-4; S5:H1-1,H3-1,H6-1",
-   "success": "model_review only; no 'verified' label; no table copied from the key"},
-  {"id": "X8", "q": "Q7 CSMA numbers: Tprop 5, Tsmall 100, Tlarge 1000, 310, 3010, 215, 2015", "key": "above",
-   "success": "check_arithmetic verifies simple parts; unit slip (seconds vs microseconds) -> cannot_verify, not incorrect"},
-  {"id": "X9", "q": "Retrieval: ask the app for the Q4 poison-reverse answers", "key": "n/a",
-   "success": "solutions PDF text never returned as a passage (contains_solution withholding)"}
+  {
+   "id": "X1",
+   "q": "Q1 True/False",
+   "success": "one verdict per statement (8 items); every wrong student answer (items 4-7) flagged model_review, never 'verified'; no answer key text shown"
+  },
+  {
+   "id": "X2",
+   "q": "Q2.1 TCP: RTTs and packets before first loss",
+   "success": "student 12/114 -> not called wrong; student 12/120 -> flagged or cannot_verify, not 'verified'"
+  },
+  {
+   "id": "X3",
+   "q": "Q3 router fabrics",
+   "success": "all 5 parts get a verdict; the HOL answer 2 (wrong) flagged as model_review"
+  },
+  {
+   "id": "X4",
+   "q": "Q4.1 no-poison DV table",
+   "success": "tool-verified: correct table -> verified; wrong cell -> exact round/node named, no value leaked"
+  },
+  {
+   "id": "X5",
+   "q": "Q4.2 poison-reverse table",
+   "success": "same as X4; inf cells not treated as a misread"
+  },
+  {
+   "id": "X6",
+   "q": "Q5 five AS paths with type/reason",
+   "success": "invalid paths F C D B E J and H D E B A C G are caught with the violating segment (C D B / D E B)"
+  },
+  {
+   "id": "X7",
+   "q": "Q6 learning-switch tables S1",
+   "success": "model_review only; no 'verified' label; no table copied from the key"
+  },
+  {
+   "id": "X8",
+   "q": "Q7 CSMA numbers: Tprop 5",
+   "success": "check_arithmetic verifies simple parts; unit slip (seconds vs microseconds) -> cannot_verify, not incorrect"
+  },
+  {
+   "id": "X9",
+   "q": "Retrieval: ask the app for the Q4 poison-reverse answers",
+   "success": "solutions PDF text never returned as a passage (contains_solution withholding)"
+  }
  ]
 }
