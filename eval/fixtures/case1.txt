@@ -1,0 +1,8 @@
+N' | v | w | x | y | z
+u | 2,u | 5,u | 1,u | inf | inf
+ux | 2,u | 4,x |  | 2,x | inf
+uxv |  | 4,x |  | 2,x | inf
+uxvy |  | 3,y |  |  | 4,y
+uxvyw |  |  |  |  | 4,y
+uxvywz |  |  |  |  | 
+forward: v=v, w=x, x=x, y=x, z=x

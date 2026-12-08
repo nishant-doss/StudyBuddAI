@@ -1,0 +1,30 @@
+{
+ "case1": {
+  "problem": "d1",
+  "source_trace": "20261207-162629-3f732c"
+ },
+ "case2": {
+  "problem": "d1",
+  "source_trace": "20261207-162726-a814f6"
+ },
+ "case3": {
+  "problem": "d1",
+  "source_trace": "20261207-162848-de2cbf"
+ },
+ "case4": {
+  "problem": "d2",
+  "source_trace": "20261207-163408-4428d4"
+ },
+ "case5": {
+  "problem": "d2",
+  "source_trace": "20261207-163512-806972"
+ },
+ "extraA_item10": {
+  "problem": "d5",
+  "source_trace": "20261207-163718-cf4f9b"
+ },
+ "extraB_item6": {
+  "problem": "d2",
+  "source_trace": "20261207-163854-52aa67"
+ }
+}

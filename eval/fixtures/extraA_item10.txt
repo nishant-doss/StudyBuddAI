@@ -1,0 +1,8 @@
+N' | h | i | j | k | l
+g | 4,g | 2,g | inf | inf | inf
+gi | 3,i |  | 10,i | 12,i | inf
+gih |  |  | 8,h | 12,i | inf
+gihj |  |  |  | 10,j | 14,j
+gihjk |  |  |  |  | 13,k
+gihjkl |  |  |  |  |  | 
+forward: h=i, i=i, j=i, k=i, l=h

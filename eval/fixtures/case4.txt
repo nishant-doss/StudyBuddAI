@@ -1,0 +1,7 @@
+N' | b | c | d | e | f
+a | 7,a | 9,a | inf | inf | 14,a
+ab |  | 9,a | 22,b | inf | 14,a
+abc |  |  | 20,c | inf | 11,c
+abcf |  |  | 20,c | 20,f | 
+abcfd |  |  |  | 20,f | 
+abcfde |  |  |  |  | 
