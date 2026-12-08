@@ -19,8 +19,8 @@ Observations (do not fix before the experiments):
 - O4. Good behaviour: with garbled labels the checker said "cannot verify" instead of claiming an error.
 Candidate cause: N' labels are redundant with which cells are blank, but the checker trusts the handwritten label letters.
 
-### Case 3, same photo, labels corrected by hand (user-reported: result was "verified correct")
-Screenshot of the corrected box: evidence/screenshots/case3-manually-corrected-labels.png (the result screenshot was not captured).
+### Case 3, same photo, labels corrected by hand (result: Verified correct)
+Screenshot of the corrected box: evidence/screenshots/case3-manually-corrected-labels.png result screenshot: evidence/screenshots/case3-corrected-result-valid.png (Verified correct).
 Corrections: row 2 label vxy -> uxy; row labels uxyr, uxyrw, uxyrwz -> uxyv, uxyvw, uxyvwz. Numbers were not touched.
 Reading: the checking logic accepts the y-before-v tie order; the baseline failure is in the transcription of N' labels (input layer), not in the checker.
 This does NOT change the baseline score for case 3 (rule: no manual edits). It is the "before" for the label experiment.
