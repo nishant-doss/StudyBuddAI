@@ -21,5 +21,26 @@ Unit tests: 28 -> 31 (misread label rebuilt + noted; a real wrong-number-added e
 **Side effect to watch:** a label error is no longer a hard stop, so a student whose label is wrong AND whose blanks happen to form a plausible N' gets a note instead of "cannot verify". The note tells them what the checker assumed.
 **Decision: KEEP.** Every other number is still checked against the true Dijkstra run; only the redundant label is inferred.
 
-## Experiment 2
-(to be defined from case 5: transcription flags do not point at the cells that are actually misread)
+## Experiment 2: retrieval precision for grounded hints (class-materials RAG)
+**Context:** the docs section (BM25 over per-slide passages) was added after the v2-exp1 tag. It is a new capability, not a fix, so it has no "baseline" in v1. Its first measurable weakness comes from its first run.
+**Observation (first run on the 10 saved cases, before any tuning):** for case 2 (d1 old cost kept) the sources shown were lecture 14 slide 26 "Avoiding Count-to-Infinity" and slide 9 "Routing Convergence": real slides, wrong topic. The only on-topic text-rich Dijkstra slide (13/13, the worked example) is correctly withheld for d1 because d1 *is* that example, and slide 12 (the pseudocode) has almost no extractable text. So for d1 the right behaviour is to show nothing, but the system showed unrelated slides, which would mislead a student.
+**Hypothesis:** the retrieval floor is too low. Short queries ("Dijkstra update D(v) min") let any slide that happens to contain 2 of the 3-4 query words through (count-to-infinity mentions "update" and "Dijkstra"). Slide titles name the topic in this deck, so requiring the query to match the slide's title, or else cover >=75% of the query terms, should remove off-topic slides without losing the right ones.
+**Relevant slides, fixed BEFORE scoring** (from reading lecture 12-14 slide text):
+- table-step findings (relaxation_error, initial_cost_error, wrong_pick, wrong_predecessor, missing_predecessor, wrong_number_added, n_not_cumulative, bad_start, table_incomplete, missing_cell): lecture 13 slide 12 or 13.
+- forwarding findings (missing_forwarding_table, missing_forwarding_entry, wrong_forwarding): lecture 14 slide 7, or lecture 13 slide 3 or 8.
+**Scored on:** the findings of cases 2, 4, 5, 7, A, B (the ones with an error or omission). Cases 1, 3 (no finding), 6 and 8 ("related" material, no fixed relevant list) are not scored.
+**Success criteria (fixed before scoring):**
+1. P1: number of cases showing at least one irrelevant source (a shown slide outside the relevant list) goes to 0.
+2. P2: cases 4, 5, A, B (relevant slide available, not withheld) still show at least one relevant slide.
+3. P3: cases 2 and 7 (d1, relevant slide withheld) show no source at all.
+4. No change to any checker verdict (retest.py stays 6/8, the same 8 baseline results).
+**Change:** studybudd/docs.py search(): a passage qualifies only if the query shares a term with its title, or covers >=75% of the query's terms (was: >=40% coverage). Nothing else.
+**Result:** (to fill in)
+**Decision:** (to fill in)
+
+## Experiment 3 (planned): model-review tier for non-Dijkstra work (baseline case 6)
+Observation O7 (case 6 failed: requirements extracted but never compared with the work). Success criteria were already fixed in the baseline: "omission named, findings labelled correctly". Needs a live Gemini run.
+
+## Experiment 4 (planned): ground the hint in the retrieved slide (baseline Extra A, defect D2: hint misattributed the forwarding table). Needs live Gemini runs; judge blind to arm.
+
+## Experiment 5 (candidate): two-pass transcription disagreement flags (baseline case 5).
