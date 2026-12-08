@@ -53,7 +53,13 @@ if st.session_state.get("unc"):
         st.write(f"• {u.get('where','?')}: read as `{u.get('read_as','')}`, could be {', '.join(map(str, u.get('could_be', [])))}")
 work = st.text_area("Your work. If you uploaded a photo, this is what I read: fix anything wrong, then check.", key="work_text", height=240)
 
-if st.button("Check my work") and problem.strip() and work.strip():
+confirmed = True
+if st.session_state.get("unc"):
+    confirmed = st.checkbox("I checked the flagged cells above and the text matches my page", key="confirm_unc")
+clicked = st.button("Check my work")
+if clicked and not confirmed:
+    st.error("Please check the flagged cells and tick the box first.")
+if clicked and confirmed and problem.strip() and work.strip():
     pid = "custom" if choice == "Custom" else choice.split(":")[0]
     r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level)
     st.subheader("Result")
