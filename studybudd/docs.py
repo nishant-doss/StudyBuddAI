@@ -130,7 +130,7 @@ class DocStore:
     def courses(self):
         return [r[0] for r in self.db.execute("SELECT DISTINCT course FROM docs ORDER BY course")]
 
-    def search(self, query, course=None, k=3, min_score=0.01, min_cov=0.4):
+    def search(self, query, course=None, k=3, min_score=0.01, min_cov=0.75):
         q = "SELECT id, doc, label, pdf_page, title, text FROM passages"
         args = ()
         if course:
@@ -148,8 +148,9 @@ class DocStore:
         scored = []
         for r, toks in docs:
             tf, dl, s = Counter(toks), len(toks), 0.0
-            if not qset or len(qset & tf.keys()) / len(qset) < min_cov:
-                continue  # too few of the query's terms appear: better to return nothing than an unrelated slide
+            title_hit = bool(qset & set(tokens(r[4])))
+            if not qset or not (title_hit or len(qset & tf.keys()) / len(qset) >= min_cov):
+                continue  # off-topic: the query neither matches the slide's title nor covers most of its terms. Better nothing than a wrong slide
             for t in set(qt):
                 if t in tf:
                     idf = math.log(1 + (N - df[t] + 0.5) / (df[t] + 0.5))

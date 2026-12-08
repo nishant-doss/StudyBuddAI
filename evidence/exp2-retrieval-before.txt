@@ -1,0 +1,11 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+case  2: shown=['14-intra-domain-routing-protocols, slide 26', '14-intra-domain-routing-protocols, slide 9']  irrelevant=['14-intra-domain-routing-protocols, slide 26', '14-intra-domain-routing-protocols, slide 9']
+case  4: shown=['14-intra-domain-routing-protocols, slide 7', '13-routing-fundamentals, slide 8']  irrelevant=[]
+case  5: shown=['13-routing-fundamentals, slide 13', '14-intra-domain-routing-protocols, slide 26']  irrelevant=['14-intra-domain-routing-protocols, slide 26']
+case  7: shown=['14-intra-domain-routing-protocols, slide 26', '14-intra-domain-routing-protocols, slide 9']  irrelevant=['14-intra-domain-routing-protocols, slide 26', '14-intra-domain-routing-protocols, slide 9']
+case  A: shown=['14-intra-domain-routing-protocols, slide 7', '13-routing-fundamentals, slide 8']  irrelevant=[]
+case  B: shown=['13-routing-fundamentals, slide 13', '14-intra-domain-routing-protocols, slide 26']  irrelevant=['14-intra-domain-routing-protocols, slide 26']
+
+P1 cases showing an irrelevant source: 4 ['2', '5', '7', 'B']   (target 0)
+P2 cases 4,5,A,B still showing a relevant slide: 4/4 ['4', '5', 'A', 'B']   (target 4/4)
+P3 cases 2,7 showing nothing: 0/2 []   (target 2/2)
