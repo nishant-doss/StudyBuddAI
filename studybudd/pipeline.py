@@ -37,7 +37,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
                 report["findings"].append({"row": None, "kind": {"incorrect": "arithmetic_error", "correct": "arithmetic_verified"}.get(st, "arithmetic_unverified"),
                     "severity": {"incorrect": "error", "correct": "note"}.get(st, "unverified"), "node": None,
                     "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}", "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
-    if dres is None and graph is not None and (agent_out is None or not agent_out["results"]):
+    if dres is None and graph is not None:  # the agent may skip the tool (or only call another one): the checker still runs
         dres = check_table(graph, parse_submission(work, graph["nodes"]), need_fwd)
         trace.add("tool_call", name="check_dijkstra_table", args={"need_forwarding": need_fwd}, result={"verdict": dres["verdict"], "n_findings": len(dres["findings"])})
     if dres is not None:

@@ -1,9 +1,15 @@
 """Minimal Gemini REST client. The key comes from the environment or a local .env file."""
 import os
+import time
 import requests
 
 MODEL = os.environ.get("STUDYBUDD_MODEL", "gemini-3.5-flash-lite")
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+
+MAX_TRIES = 3  # retry rate limits and server errors; the app falls back to the fixed pipeline if all fail
+BACKOFF = 1.0
+RETRY_STATUS = (429, 500, 502, 503, 504)
 
 
 class LLMError(RuntimeError):
@@ -37,13 +43,26 @@ class Gemini:
                 body["toolConfig"] = {"functionCallingConfig": {"mode": "ANY"}}
         if json_mode:
             body["generationConfig"]["responseMimeType"] = "application/json"
-        try:
-            r = requests.post(URL.format(self.model), json=body, headers={"x-goog-api-key": self.key}, timeout=60)
-            r.raise_for_status()
-            return r.json()["candidates"][0]["content"]
-        except (requests.RequestException, KeyError, IndexError, ValueError) as e:
-            # never echo the request (it carries the key header)
-            raise LLMError(f"Gemini request failed: {type(e).__name__}") from e
+        last = None
+        for attempt in range(MAX_TRIES):
+            try:
+                r = requests.post(URL.format(self.model), json=body, headers={"x-goog-api-key": self.key}, timeout=60)
+                if r.status_code in RETRY_STATUS and attempt < MAX_TRIES - 1:
+                    last = f"HTTP {r.status_code}"
+                    time.sleep(min(5.0, float(r.headers.get("Retry-After", 0) or 0) or BACKOFF * 2 ** attempt))
+                    continue
+                r.raise_for_status()
+                return r.json()["candidates"][0]["content"]
+            except (requests.ConnectionError, requests.Timeout) as e:
+                last = type(e).__name__
+                if attempt < MAX_TRIES - 1:
+                    time.sleep(BACKOFF * 2 ** attempt)
+                    continue
+                raise LLMError(f"Gemini request failed: {last}") from e
+            except (requests.RequestException, KeyError, IndexError, ValueError) as e:
+                # never echo the request (it carries the key header)
+                raise LLMError(f"Gemini request failed: {type(e).__name__}") from e
+        raise LLMError(f"Gemini request failed: {last}")
 
     def text(self, prompt, **kw):
         content = self.generate([{"role": "user", "parts": [{"text": prompt}]}], **kw)

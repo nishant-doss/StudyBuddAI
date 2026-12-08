@@ -81,6 +81,9 @@ class Scripted:
         self.turns = list(turns)
         self.seen = []
 
+    def text(self, prompt, **kw):
+        return "Look at that entry again."
+
     def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
         if json_mode:
             return {"parts": [{"text": json.dumps({"items": [], "concerns": []})}]}

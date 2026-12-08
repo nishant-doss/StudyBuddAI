@@ -67,10 +67,37 @@ def secrets(f):
     return out
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def number_words(n):
+    if not 0 <= n < 100:
+        return []
+    w = ONES[n] if n < 20 else TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
+    return [w, w.replace(" ", "-")]
+
+
+CONTEXT = r"(?:node|via|through|hop|next hop|is|are|be|=|:|->|\u2192|to|from|by|use|goes?|pass(?:es)?)"
+
+
 def leaks(text, f):
-    """True if the hint contains an expected value (as a whole token)."""
+    """True if the hint contains an expected value. Numbers match as digits (13, 13.0) or words (thirteen);
+    node names match case-insensitively, and a one-letter name only counts in a naming context ('via i', 'next hop is I'),
+    so the article 'a' is not mistaken for node a. A trailing full stop does not hide a value."""
+    t = text.replace("**", "").replace("`", "")
     for tok in secrets(f):
-        if re.search(rf"(?<![\w.]){re.escape(tok)}(?![\w.])", text):
+        tok = str(tok)
+        if re.fullmatch(r"-?\d+(\.0+)?", tok):
+            n = int(float(tok))
+            if re.search(rf"(?<![\w.]){n}(?:\.0+)?(?![\w]|\.\d)", t):
+                return True
+            if any(re.search(rf"\b{re.escape(w)}\b", t, re.I) for w in number_words(n)):
+                return True
+        elif len(tok) == 1:
+            if re.search(rf"{CONTEXT}\s*[\(\[\"']?{re.escape(tok)}(?![\w])", t, re.I if tok.isalpha() else 0):
+                return True
+        elif re.search(rf"(?<![\w.]){re.escape(tok)}(?![\w]|\.\d)", t, re.I):
             return True
     return False
 

@@ -103,3 +103,49 @@ def test_stray_citation_marker_is_stripped_from_hint():
     class M:
         def text(self, prompt, system=None): return "At g, which neighbour is the first hop toward l [from 14-intra-domain-routing-protocols, slide 7]?"
     assert "[from" not in make_hint(f, 1, M(), passages=[{"cite": "c", "title": "t", "excerpt": "e"}], src="g")["text"]
+
+
+def test_leak_guard_catches_values_next_to_punctuation_case_and_number_words():
+    from studybudd.hints import leaks
+    f = {"kind": "wrong_forwarding", "secret": {"dist": "13", "pred": ["i"]}}
+    for txt in ["It goes via node i.", "The answer is I", "Next hop: thirteen", "distance 13.0", "answer: 13,k", "next hop is `i`", "via i→l"]:
+        assert leaks(txt, f), txt
+    for txt in ["Is it a good idea?", "Compare it with the path through h.", "In row 2 which of the 2 candidates is smaller?", "I think row 12 matters"]:
+        assert not leaks(txt, f), txt
+
+
+def test_checker_runs_even_when_the_agent_only_called_another_tool():
+    from tests.test_review import Scripted, _run
+    problem = "Run Dijkstra from u and give the table.\nsource: u\nu-v 2\nu-x 1\nv-x 2"
+    r, _ = _run(problem, "N' | v | x\nu | 9,u | 1,u\nux | 2,u |\nuxv | |\n", [[{"name": "check_arithmetic", "args": {"expression": "1+1", "claimed": "2"}}]])
+    assert r["verdict"] == "error" and r["first_error"]["kind"] != "arithmetic_error"
+
+
+def test_malformed_tool_calls_do_not_crash_the_agent():
+    from tests.test_review import _run
+    for turn in ([{"name": "check_arithmetic", "args": None}], [{"name": "list_deliverables", "args": {"items": 5}}],
+                 [{"name": "list_deliverables", "args": {"items": None}}], [{"args": {}}], [{"name": "check_dijkstra_table", "args": "oops"}]):
+        r, _ = _run("source: u\nu-v 2", "N' | v\nu | 2,u", [turn])
+        assert r["verdict"] in ("valid", "error", "incomplete", "cannot_verify")
+
+
+def test_llm_retries_rate_limits_then_gives_up_cleanly(monkeypatch):
+    import requests
+    from studybudd import llm
+    calls = []
+
+    class R:
+        def __init__(self, code): self.status_code, self.headers = code, {}
+        def raise_for_status(self):
+            if self.status_code >= 400: raise requests.HTTPError("x")
+        def json(self): return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+    seq = [429, 503, 200]
+    monkeypatch.setattr(llm.requests, "post", lambda *a, **k: (calls.append(1), R(seq.pop(0)))[1])
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    g = llm.Gemini(api_key="k")
+    assert g.text("hi") == "ok" and len(calls) == 3
+    monkeypatch.setattr(llm.requests, "post", lambda *a, **k: R(429))
+    try:
+        g.text("hi"); assert False
+    except llm.LLMError as e:
+        assert "429" in str(e) or "HTTPError" in str(e)

@@ -64,7 +64,10 @@ def run_agent(llm, problem, work, trace, need_fwd=True, max_steps=5):
             break
         out = []
         for c in calls:
-            name, args = c["name"], c.get("args", {})
+            name = c.get("name") if isinstance(c, dict) else None
+            args = c.get("args") if isinstance(c, dict) else None
+            if not isinstance(args, dict):
+                args = {}  # model arguments are untrusted input: never assume a shape
             if name == "check_dijkstra_table":
                 if graph is None:
                     res = {"status": "cannot_verify", "reason": "no graph in the assignment"}
@@ -81,11 +84,12 @@ def run_agent(llm, problem, work, trace, need_fwd=True, max_steps=5):
                     results.append({"tool": "check_arithmetic", "result": res, "args": args})
                     res = {"status": res["status"]}
             elif name == "list_deliverables":
-                deliverables = [str(x)[:120] for x in args.get("items", [])][:12]
+                items = args.get("items")
+                deliverables = [str(x)[:120] for x in items if isinstance(x, (str, int, float))][:12] if isinstance(items, list) else []
                 res = {"recorded": len(deliverables)}
             else:
                 res = {"error": f"Unknown tool '{name}'. Available tools: {', '.join(TOOL_NAMES)}."}
             trace.add("tool_call", name=name, args=args, result=res)
-            out.append({"functionResponse": {"name": name, "response": res}})
+            out.append({"functionResponse": {"name": str(name), "response": res}})
         msgs.append({"role": "user", "parts": out})
     return {"results": results, "deliverables": deliverables}
