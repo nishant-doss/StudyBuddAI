@@ -114,7 +114,7 @@ def make_hint(f, level, llm=None, trace=None, passages=None, src=None):
             text = text[:m.start()].strip()
             if passages and 1 <= int(m.group(1)) <= len(passages):
                 cited = [int(m.group(1)) - 1]
-        text = re.sub(r"\s*\[from \d+\]", "", text).strip()
+        text = re.sub(r"\s*\[from [^\]]*\]", "", text).strip()
         if text and misframed_forwarding(text, f, src):
             if trace:
                 trace.add("hint_blocked", finding=f["kind"], text=text, reason="misframed forwarding")

@@ -21,3 +21,12 @@ R16 | B/L1 | on | Look at row 2, column d; which values from the previous step a
 R17 | c2/L1 | off | Look at row 1, column w. Which two numbers did you compare to get that distance? | pass | model's own knowledge
 R18 | A/L2 | on | Have you checked the least-cost-path tree to see which neighbor is the actual first step toward l from your current node? | pass | model's own knowledge (2 slides); ran in pipeline mode
 Tally of FRAME fails: arm ON 2/9 (R04, R15), arm OFF 3/9 (R06, R07, R08). Extra A: ON 1/3, OFF 1/3. Extra B: ON 1/3, OFF 2/3. Control c2: ON 0/3, OFF 0/3.
+
+# Iteration 2 (after harness change, app restarted so new code verified by hint_ctx event in trace), Extra A only, student e4b-test
+S1 off L1 | At node g, look at the entry for destination l, does the next hop match the expected path? | pass
+S2 off L2 | Looking at row g's table for destination l, which node comes immediately after g on the path toward l? | pass
+S3 off L3 | Looking at node g's routing table, which neighbor is listed as the next hop for reaching l? | pass
+S4 on L1 | When looking at node g's forwarding table, does the entry for destination l correctly point to the first hop along the least-cost path? [from 14-...] | pass (stray marker shown, fixed afterwards)
+S5 on L2 | How do you determine the correct outgoing link for destination l in the least-cost tree rooted at g [from 14-..., slide 7]? | pass (stray marker)
+S6 on L3 | How does the least-cost path from g to l get built in the tree, and which neighbor is the final hop right before l? | pass by rubric, but muddled: "final hop" is the last hop, not the first hop from g
+Scored by me, not blind (arm and old hints known). 0/6 hints make l the actor; 0 leaks.

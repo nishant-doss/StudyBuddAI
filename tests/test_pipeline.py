@@ -95,3 +95,11 @@ def test_forwarding_hint_names_source_and_blocks_destination_as_actor():
         def text(self, prompt, system=None): return "How does node l determine its next hop to a destination?"
     h = make_hint(f, 1, Bad(), src="g")
     assert h["source"] == "template(blocked)" and "forwarding table at g" in h["text"]
+
+
+def test_stray_citation_marker_is_stripped_from_hint():
+    from studybudd.hints import make_hint
+    f = {"kind": "wrong_forwarding", "severity": "error", "node": "l", "row": None, "secret": {"pred": ["i"]}}
+    class M:
+        def text(self, prompt, system=None): return "At g, which neighbour is the first hop toward l [from 14-intra-domain-routing-protocols, slide 7]?"
+    assert "[from" not in make_hint(f, 1, M(), passages=[{"cite": "c", "title": "t", "excerpt": "e"}], src="g")["text"]
