@@ -30,9 +30,12 @@ def safe_eval(expr):
         raise ValueError("unsupported expression")
 
     try:
-        return ev(ast.parse(expr.replace("^", "**").replace("×", "*").replace("÷", "/"), mode="eval"))
-    except (SyntaxError, ZeroDivisionError, OverflowError) as e:
-        raise ValueError(str(e))
+        v = ev(ast.parse(expr.replace("^", "**").replace("×", "*").replace("÷", "/"), mode="eval"))
+        if isinstance(v, complex):
+            raise ValueError("the result is not a real number")
+        return v
+    except (SyntaxError, ZeroDivisionError, OverflowError, TypeError, RecursionError, MemoryError) as e:
+        raise ValueError(str(e) or type(e).__name__)
 
 
 def _decimals(text):
@@ -46,9 +49,12 @@ def check_arithmetic(expression, claimed):
         claimed_v = safe_eval(str(claimed))
     except ValueError as e:
         return {"status": "cannot_verify", "reason": str(e)}
-    if not (math.isfinite(value) and math.isfinite(claimed_v)):
+    try:
+        if not (math.isfinite(value) and math.isfinite(claimed_v)):
+            return {"status": "cannot_verify", "reason": "the value is too large to compare"}
+        d = _decimals(claimed)
+        # a student who rounds (10/3 = 3.33) is not wrong: accept the value rounded to the decimals they wrote
+        ok = abs(value - claimed_v) <= (0.5 * 10 ** -d + 1e-9 if d else 1e-6 * max(1, abs(value)))
+        return {"status": "correct" if ok else "incorrect", "secret": {"dist": ("%g" % value)}}
+    except (OverflowError, TypeError, ValueError):
         return {"status": "cannot_verify", "reason": "the value is too large to compare"}
-    d = _decimals(claimed)
-    # a student who rounds (10/3 = 3.33) is not wrong: accept the value rounded to the decimals they wrote
-    ok = abs(value - claimed_v) <= (0.5 * 10 ** -d + 1e-9 if d else 1e-6 * max(1, abs(value)))
-    return {"status": "correct" if ok else "incorrect", "secret": {"dist": ("%g" % value)}}

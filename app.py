@@ -7,6 +7,7 @@ from studybudd.llm import Gemini, LLMError
 from studybudd.trace import Trace
 from studybudd.transcribe import transcribe
 from studybudd.docs import DocStore, ingest_folder
+from studybudd.limits import assignment_key, allowed_level, blocked_reason, normalize_student, disabled as limits_disabled
 
 st.set_page_config(page_title="StudyBudd.ai", page_icon="📚")
 bank = json.load(open("data/problems.json"))
@@ -15,7 +16,7 @@ docs = DocStore("studybudd.db")
 st.title("StudyBudd.ai")
 st.caption("Checks the work, finds the first wrong step where a tool can verify it, and hints without giving answers.")
 
-student = st.sidebar.text_input("Student name", "nishant")
+student = normalize_student(st.sidebar.text_input("Student name", "nishant"))
 import time as _time
 if "default_session" not in st.session_state:
     st.session_state["default_session"] = "s-" + _time.strftime("%m%d-%H%M")  # a new visit is a new session, so repeats across visits count as recurring
@@ -65,7 +66,8 @@ for kind, n, sess in store.weak_spots(student)[:5]:
 
 choice = st.selectbox("Assignment", ["Custom"] + [f"{p['id']}: {p['title']}" for p in bank])
 default = "" if choice == "Custom" else next(p for p in bank if choice.startswith(p["id"] + ":"))["text"]
-problem = st.text_area("Assignment text (include edges like 'u-v 2' and 'source: u' for a checkable graph)", default, height=200)
+problem = st.text_area("Assignment text (include edges like 'u-v 2' and 'source: u' for a checkable graph)", default, height=200,
+                       disabled=(choice != "Custom"), help="Bank problems are read-only. For Custom, results are verified against the graph typed here.")
 need_fwd = st.checkbox("Assignment asks for a forwarding table", value=True)
 st.session_state.setdefault("work_text", "")
 photo = st.file_uploader("Or upload a photo of your handwritten work", type=["png", "jpg", "jpeg"])
@@ -99,11 +101,23 @@ if clicked and not confirmed:
     st.error("Please check the flagged cells and tick the box first.")
 if clicked and confirmed and problem.strip() and work.strip():
     pid = "custom" if choice == "Custom" else choice.split(":")[0]
-    r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level, docs if use_docs else None, course)
+    akey = assignment_key(problem)
+    mine, anyone = store.attempts(student, akey)
+    why_blocked = None if limits_disabled() else blocked_reason(mine, anyone)
+    if why_blocked:
+        st.warning(why_blocked)
+        st.stop()
+    level_used = level if limits_disabled() else allowed_level(level, mine)
+    if level_used < level:
+        st.info(f"Hint level {level} unlocks after more attempts. Showing level {level_used}.")
+    store.record_attempt(student, akey)
+    r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level_used, docs if use_docs else None, course)
     st.subheader("Result")
     labels = {"valid": "✅ Verified correct", "error": "❌ Verified: a step is wrong", "incomplete": "⚠️ Verified so far, but something is missing",
               "cannot_verify": "❓ Cannot verify with a tool"}
     st.write(labels.get(r["verdict"], r["verdict"]), f"  (mode: {r['mode']})")
+    if r.get("graph_summary"):
+        st.caption("Checked against the graph in the assignment text: " + r["graph_summary"])
     if r["first_error"]:
         fe = r["first_error"]
         where = f"calculation {fe['detail'].split(':')[0]}" if fe["kind"] == "arithmetic_error" else f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")

@@ -215,3 +215,38 @@ def test_corrupt_pdf_gives_a_readable_error_not_a_crash():
         assert False
     except RuntimeError as e:
         assert "corrupt" in str(e) or "PyMuPDF" in str(e)
+
+
+def test_solution_key_in_class_materials_is_withheld_but_a_normal_lecture_slide_is_not():
+    from studybudd.dijkstra import parse_graph
+    from studybudd.ground import same_example
+    g, _ = parse_graph("source: u\nu-v 2\nu-x 1\nu-w 5\nv-x 2\nv-w 3\nx-w 3\nx-y 1\nw-y 1\nw-z 5\ny-z 2")
+    key = "Answer key. D(w) = min(5, 1+3) = 4 via x. D(y) = 2 via x. z: 4,y"
+    lecture = "Dijkstra: D(v) = min(D(v), D(w) + c(w,v)). Pick the node with the smallest D outside N'."
+    assert same_example(g, key) and not same_example(g, lecture)
+
+
+def test_attempt_limits_unlock_hints_and_cap_repeats():
+    from studybudd.limits import allowed_level, blocked_reason, assignment_key, normalize_student
+    assert [allowed_level(3, n) for n in (0, 1, 2, 3, 4, 9)] == [1, 1, 2, 2, 3, 3] and allowed_level(1, 9) == 1
+    assert blocked_reason(14, 14) is None and blocked_reason(15, 0) and blocked_reason(0, 40)
+    assert assignment_key("Run  Dijkstra") == assignment_key("run dijkstra") and normalize_student(" Alice ") == normalize_student("alice")
+
+
+def test_store_counts_attempts_in_the_window():
+    from studybudd.store import Store
+    st = Store(os.path.join(tempfile.mkdtemp(), "a.db"))
+    for _ in range(3):
+        st.record_attempt("a", "k")
+    st.record_attempt("b", "k")
+    assert st.attempts("a", "k") == (3, 4) and st.attempts("a", "other") == (0, 0)
+
+
+def test_huge_whitespace_input_is_collapsed_before_parsing_and_arithmetic_never_raises():
+    import time
+    from studybudd.tools import check_arithmetic
+    t = time.time()
+    analyze("source: u\nu-v 2" + " " * 60000 + "x", "N' | v\nu | 2,u" + " " * 60000)
+    assert time.time() - t < 2
+    for e, c in [("(-8)^(1/3)", "2"), ("10^100*10^100*10^100*10^100", "1"), ("1e400", "1")]:
+        assert check_arithmetic(e, c)["status"] == "cannot_verify"

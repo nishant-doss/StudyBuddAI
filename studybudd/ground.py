@@ -2,6 +2,7 @@
 Source tags: 'materials' (verbatim excerpt with doc + slide, quote-checked), 'model' (model's own knowledge), 'both'."""
 import re
 from collections import Counter
+from .dijkstra import truth, fmt
 from .docs import verify_quote
 
 KIND_QUERY = {
@@ -33,7 +34,28 @@ def same_example(graph, text):
                 costs[str(int(c)) if float(c).is_integer() else str(c)] += 1
     have = Counter(re.findall(r"\d+(?:\.\d+)?", text))
     letters = set(re.findall(r"(?<![A-Za-z])[A-Za-z](?![A-Za-z])", text))
-    return all(have[k] >= v for k, v in costs.items()) and set(graph["nodes"]) <= letters
+    if all(have[k] >= v for k, v in costs.items()) and set(graph["nodes"]) <= letters:
+        return True
+    return contains_solution(graph, text)
+
+
+def contains_solution(graph, text):
+    """A passage that states two or more of this graph's final answers (D(v)=d via p, 'v: d,p', 'd, p') is a key, not a lecture."""
+    try:
+        dist, hops = truth(graph)
+    except Exception:
+        return False
+    hits = 0
+    for v, d in dist.items():
+        if v == graph["source"] or d == float("inf"):
+            continue
+        ds = re.escape(fmt(d))
+        for p in graph["adj"].get(v, {}):
+            if re.search(rf"(?<![A-Za-z0-9]){v}(?![A-Za-z0-9])\W{{0,14}}{ds}\W{{0,6}}(?:via\s+)?{p}(?![A-Za-z0-9])", text) or \
+               re.search(rf"D\(\s*{v}\s*\)[^\n]{{0,40}}=\s*{ds}(?![\d.])", text):
+                hits += 1
+                break
+    return hits >= 2
 
 
 def cite(h):

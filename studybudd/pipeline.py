@@ -16,11 +16,22 @@ def heuristic_deliverables(problem):
     return re.findall(r"\b(?:give|find|compute|draw|show|write|list|explain)\b[^.?!\n]*", problem, re.I)[:8]
 
 
+MAX_CHARS, MAX_LINE = 20000, 500
+
+
+def clean_input(text):
+    """Collapse runs of spaces and cap line and total length before any regex runs (quadratic backtracking on a huge line)."""
+    text = str(text)[:MAX_CHARS]
+    return "\n".join(re.sub(r"[ \t]{2,}", " ", ln)[:MAX_LINE] for ln in text.replace("\r", "").split("\n"))
+
+
 def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=None, store=None, problem_id="custom", trace=None, hint_level=1, docs=None, course=None):
     trace = trace or Trace()
+    problem, work = clean_input(problem), clean_input(work)
     trace.add("input", problem_id=problem_id, student=student, problem=problem[:2000], work=work[:4000], mode="agent" if llm else "pipeline")
     report = {"findings": [], "verdict": None, "notes": [], "deliverables": [], "trace": trace.path, "mode": "pipeline"}
     graph, why = parse_graph(problem)
+    report["graph_summary"] = (f"source {graph['source']}, {sum(len(v) for v in graph['adj'].values()) // 2} links, nodes {', '.join(graph['nodes'])}") if graph else None
     agent_out = None
     if llm is not None:
         from .agent import run_agent

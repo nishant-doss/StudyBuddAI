@@ -12,6 +12,18 @@ class Store:
         self.db.execute("""CREATE TABLE IF NOT EXISTS events(
             student TEXT, session TEXT, problem TEXT, kind TEXT, ts REAL,
             UNIQUE(student, session, problem, kind))""")
+        self.db.execute("CREATE TABLE IF NOT EXISTS attempts(student TEXT, key TEXT, ts REAL)")
+
+    def attempts(self, student, key, window=3600):
+        """(this student's checks of this assignment, anyone's checks of it) in the last `window` seconds."""
+        since = time.time() - window
+        mine = self.db.execute("SELECT COUNT(*) FROM attempts WHERE student=? AND key=? AND ts>=?", (student, key, since)).fetchone()[0]
+        anyone = self.db.execute("SELECT COUNT(*) FROM attempts WHERE key=? AND ts>=?", (key, since)).fetchone()[0]
+        return mine, anyone
+
+    def record_attempt(self, student, key):
+        with self.db:
+            self.db.execute("INSERT INTO attempts VALUES(?,?,?)", (student, key, time.time()))
 
     def log(self, student, session, problem, kind):
         if kind in NOT_LOGGED:
