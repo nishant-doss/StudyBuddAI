@@ -3,6 +3,7 @@ import re
 from .dijkstra import parse_graph, parse_submission, check_table
 from .hints import make_hint
 from .trace import Trace
+from .ground import ground, KIND_QUERY
 
 
 def heuristic_deliverables(problem):
@@ -14,7 +15,7 @@ def heuristic_deliverables(problem):
     return re.findall(r"\b(?:give|find|compute|draw|show|write|list|explain)\b[^.?!\n]*", problem, re.I)[:8]
 
 
-def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=None, store=None, problem_id="custom", trace=None, hint_level=1):
+def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=None, store=None, problem_id="custom", trace=None, hint_level=1, docs=None, course=None):
     trace = trace or Trace()
     trace.add("input", problem_id=problem_id, student=student, problem=problem[:2000], work=work[:4000], mode="agent" if llm else "pipeline")
     report = {"findings": [], "verdict": None, "notes": [], "deliverables": [], "trace": trace.path, "mode": "pipeline"}
@@ -57,7 +58,13 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["omissions"] = omissions
     report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note"]
     report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
-    report["hint"] = make_hint(first, hint_level, llm, trace) if first else None
+    def _src(f):
+        q = KIND_QUERY.get(f["kind"]) or problem[:300]
+        return ground(docs, course, q, graph, k=2, trace=trace, kind=f["kind"])
+    report["sources"] = _src(first) if first else []
+    report["omission_sources"] = [_src(o) for o in omissions]
+    report["related"] = ground(docs, course, problem[:300], graph, k=2, trace=trace, kind="assignment") if (docs and report["verdict"] == "cannot_verify") else []
+    report["hint"] = make_hint(first, hint_level, llm, trace, report["sources"]) if first else None
     report["omission_hints"] = [make_hint(o, 1, None) for o in omissions]
     if store is not None:
         for f in report["findings"]:
