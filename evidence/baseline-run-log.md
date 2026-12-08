@@ -24,3 +24,8 @@ Screenshot of the corrected box: evidence/screenshots/case3-manually-corrected-l
 Corrections: row 2 label vxy -> uxy; row labels uxyr, uxyrw, uxyrwz -> uxyv, uxyvw, uxyvwz. Numbers were not touched.
 Reading: the checking logic accepts the y-before-v tie order; the baseline failure is in the transcription of N' labels (input layer), not in the checker.
 This does NOT change the baseline score for case 3 (rule: no manual edits). It is the "before" for the label experiment.
+
+## Case 4: forwarding table missing (photo 04-case4-no-forward.png, assignment d2)  -> PASS
+Transcribed every cell correctly. Verdict: "Verified so far, but something is missing". Finding: forwarding table not found, labelled verified by tool; no wrong-step claim. Hint: "Re-read the question. Is there a part you have not answered?" (no answer given).
+Screenshot: evidence/screenshots/case4-result-missing-forward.png
+Minor: the message's format example (v=v, x=x) uses nodes from another graph. Cosmetic, not scored.
