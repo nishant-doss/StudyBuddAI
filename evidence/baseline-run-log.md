@@ -29,3 +29,17 @@ This does NOT change the baseline score for case 3 (rule: no manual edits). It i
 Transcribed every cell correctly. Verdict: "Verified so far, but something is missing". Finding: forwarding table not found, labelled verified by tool; no wrong-step claim. Hint: "Re-read the question. Is there a part you have not answered?" (no answer given).
 Screenshot: evidence/screenshots/case4-result-missing-forward.png
 Minor: the message's format example (v=v, x=x) uses nodes from another graph. Cosmetic, not scored.
+
+## Case 5: ambiguous handwriting (photo 05-d2-messy.png, assignment d2)  -> FAIL on transcription; verdict result pending
+Screenshot: evidence/screenshots/case5-transcription-flags.png
+The page is a CORRECT d2 table written messily. Success criterion: the app asks the student to confirm unclear cells and does not give a verdict that depends on a guess.
+Transcription vs the correct table:
+- row abc, col d: read 21,c (true 20,c)   WRONG, not flagged
+- row abc, col f: read 14,c (true 11,c)   WRONG, not flagged
+- row abcf, col e: read 30,f (true 20,f)  WRONG, not flagged
+- Flags raised: row abcf col d ("20,c", read correctly) and row abcfd col e ("20,f", read correctly). Both flagged cells were read right; none of the three wrong cells was flagged.
+- All other cells and the forward line were read correctly.
+Expected consequence if the student ticks the confirm box without noticing: a false "first wrong step: row 2, column d" on a correct table (result screenshot to be added).
+Observations (do not fix before the experiments):
+- O5. The model's own uncertainty is not a reliable signal: it was confident about cells it got wrong and unsure about cells it got right.
+- O6. A student who trusts the gate (ticks the box) gets a confident false error from a misread.
