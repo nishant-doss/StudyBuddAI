@@ -1,0 +1,8 @@
+{"t": 1796707575.408, "event": "input", "problem_id": "custom", "student": "e5-test", "problem": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs, starting at 1 MSS.", "work": "Slow start doubles the congestion window every RTT. Starting at 1 MSS it is 2, then 4, then 8 after 3 RTTs (2^3 = 8).", "mode": "agent"}
+{"t": 1796707582.459, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Explanation of TCP slow start", "Congestion window after 3 RTTs"]}, "result": {"recorded": 2}}
+{"t": 1796707582.46, "event": "tool_call", "name": "check_arithmetic", "args": {"claimed": "8", "expression": "1 * 2 * 2 * 2"}, "result": {"status": "correct"}}
+{"t": 1796707583.415, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs, starting at 1 MSS.", "hits": [], "withheld_same_example": []}
+{"t": 1796707591.335, "event": "review", "items": [{"requirement": "Explanation of TCP slow start", "status": "addressed", "evidence": "Slow start doubles the congestion window every RTT."}, {"requirement": "Congestion window after 3 RTTs", "status": "addressed", "evidence": "Starting at 1 MSS it is 2, then 4, then 8 after 3 RTTs (2^3 = 8)."}], "n_concerns": 0}
+{"t": 1796707591.367, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs, starting at 1 MSS.", "hits": [], "withheld_same_example": []}
+{"t": 1796707591.368, "event": "state_update", "student": "e5-test", "logged": []}
+{"t": 1796707591.368, "event": "report", "verdict": "cannot_verify", "first_error": null, "hint": null, "n_omissions": 0}
