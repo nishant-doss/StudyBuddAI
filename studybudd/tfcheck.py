@@ -58,7 +58,7 @@ def parse_tf(problem, work):
     for i in range(1, len(parts) - 1, 2):
         stmts[int(parts[i])] = parts[i + 1].strip()
     ans = {}
-    for m in re.finditer(r"(?:^|\n)\s*(?:q|#)?(\d{1,2})\s*[.):\-]\s*(true|false|t|f)\b", work, re.I):
+    for m in re.finditer(r"(?:^|[\s,;])(?:q|#)?(\d{1,2})\s*[.):\-]\s*(true|false|t|f)\b", work, re.I):  # one per line or all on one line
         ans[int(m.group(1))] = "true" if m.group(2).lower().startswith("t") else "false"
     return [(n, stmts[n][:300], ans.get(n)) for n in sorted(stmts) if n in ans or stmts]
 
@@ -99,7 +99,8 @@ def check_tf(llm, docs, course, items, trace=None):
             findings.append({"row": None, "kind": "model_concern", "severity": "review", "node": None, "trust": "model_review",
                              "detail": f"Statement {n}: a lecture slide may bear on your answer. Re-read it and decide again.",
                              "quote": f"{n}. {ans.capitalize()}", "source": p, "passage": None})
-    summary = (f"Statement check: {checked} answers compared with your class slides; {disagree} may disagree with a slide, "
+    missing = len([1 for _, _, a in items if a is None])
+    summary = (f"Statement check: {checked} of {len(items)} answers compared with your class slides" + (f" ({missing} statement(s) had no answer I could read)" if missing else "") + f"; {disagree} may disagree with a slide, "
                f"{uncovered} could not be checked (no slide settles them). This is model review, not verification.")
     if trace:
         trace.add("tf_check", checked=checked, disagree=disagree, uncovered=uncovered)

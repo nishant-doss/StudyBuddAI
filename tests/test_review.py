@@ -199,3 +199,9 @@ def test_tf_flag_needs_the_second_call_to_agree():
             return super().generate(contents, system, tools, force_tool, json_mode)
     out = check_tf(Split("contradicts", "cats cannot fly"), _Docs("Cats cannot fly because they have no wings at all."), None, items)
     assert out["findings"] == [] and "could not be checked" in out["summary"]
+
+
+def test_tf_answers_on_one_line_are_all_read():
+    from studybudd.tfcheck import parse_tf
+    items = parse_tf("True or False. 1. A. 2. B. 3. C.", "1. True 2. False, 3. T")
+    assert [a for _, _, a in items] == ["true", "false", "true"]
