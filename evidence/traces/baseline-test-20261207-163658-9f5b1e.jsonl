@@ -1,0 +1,5 @@
+{"t": 1796690218.313, "event": "input", "problem_id": "custom", "student": "baseline-test", "problem": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "work": "Slow start doubles the window each RTT, so after 3 RTTs it is 8.", "mode": "agent"}
+{"t": 1796690219.311, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Explanation of TCP slow start", "Congestion window size after 3 RTTs"]}, "result": {"recorded": 2}}
+{"t": 1796690219.312, "event": "tool_call", "name": "check_arithmetic", "args": {"expression": "2^3", "claimed": "8"}, "result": {"status": "correct"}}
+{"t": 1796690220.324, "event": "state_update", "student": "baseline-test", "logged": []}
+{"t": 1796690220.325, "event": "report", "verdict": "cannot_verify", "first_error": null, "hint": null, "n_omissions": 0}

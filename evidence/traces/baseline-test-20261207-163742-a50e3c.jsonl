@@ -1,0 +1,5 @@
+{"t": 1796690262.595, "event": "input", "problem_id": "custom", "student": "baseline-test", "problem": "source: a\na-b 3\nb-c -2\na-c 4", "work": "N' | b | c\na | 3,a | 4,a\nab |  | 1,b", "mode": "agent"}
+{"t": 1796690263.106, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Dijkstra's algorithm table"]}, "result": {"recorded": 1}}
+{"t": 1796690263.945, "event": "tool_call", "name": "check_dijkstra_table", "args": {"need_forwarding": false}, "result": {"verdict": "cannot_verify", "n_findings": 1}}
+{"t": 1796690264.639, "event": "state_update", "student": "baseline-test", "logged": []}
+{"t": 1796690264.64, "event": "report", "verdict": "cannot_verify", "first_error": null, "hint": null, "n_omissions": 0}
