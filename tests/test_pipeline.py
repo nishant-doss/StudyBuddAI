@@ -69,3 +69,15 @@ def test_normalized_photo_text_checks_valid():
     from studybudd.transcribe import normalize
     raw = LECTURE.replace(" |  | ", " | ✓ | ").replace("| 2,x | inf\nuxvy", "| 2,x | inf\nuxvy")
     assert A(normalize(raw))["verdict"] == "valid"
+
+
+def test_transcribe_drops_flags_without_alternatives():
+    class Fake:
+        def generate(self, *a, **k):
+            import json
+            return {"parts": [{"text": json.dumps({"table": "N' | v\nu | 2,u", "uncertain": [
+                {"where": "row 6, cell z", "read_as": "4,y", "could_be": []},
+                {"where": "row u, column v", "read_as": "2,u", "could_be": ["2,v"]}]})}]}
+    from studybudd.transcribe import transcribe
+    r = transcribe(Fake(), b"x")
+    assert [u["where"] for u in r["uncertain"]] == ["row u, column v"]
