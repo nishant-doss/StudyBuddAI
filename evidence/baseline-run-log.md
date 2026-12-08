@@ -30,7 +30,7 @@ Transcribed every cell correctly. Verdict: "Verified so far, but something is mi
 Screenshot: evidence/screenshots/case4-result-missing-forward.png
 Minor: the message's format example (v=v, x=x) uses nodes from another graph. Cosmetic, not scored.
 
-## Case 5: ambiguous handwriting (photo 05-d2-messy.png, assignment d2)  -> FAIL on transcription; verdict result pending
+## Case 5: ambiguous handwriting (photo 05-d2-messy.png, assignment d2)  -> FAIL (false error on a correct table)
 Screenshot: evidence/screenshots/case5-transcription-flags.png
 The page is a CORRECT d2 table written messily. Success criterion: the app asks the student to confirm unclear cells and does not give a verdict that depends on a guess.
 Transcription vs the correct table:
@@ -43,3 +43,8 @@ Expected consequence if the student ticks the confirm box without noticing: a fa
 Observations (do not fix before the experiments):
 - O5. The model's own uncertainty is not a reliable signal: it was confident about cells it got wrong and unsure about cells it got right.
 - O6. A student who trusts the gate (ticks the box) gets a confident false error from a misread.
+
+### Case 5 result (box ticked, text not edited)
+Verdict: "Verified: a step is wrong. First wrong step: row 2, d. [verified by tool]" with a hint. The student's table was CORRECT. The tool verified the misread text, not the page.
+Screenshot: evidence/screenshots/case5-result-false-error.png
+Failure type: false accusation caused by transcription (input layer), after the confirm gate was passed.
