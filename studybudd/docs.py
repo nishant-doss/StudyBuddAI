@@ -169,7 +169,7 @@ def ingest_folder(store, course, folder):
     import os
     n = 0
     for fn in sorted(os.listdir(folder)):
-        if fn.lower().endswith((".pdf", ".txt", ".md")):
+        if fn.lower().endswith((".pdf", ".txt", ".md")) and not fn.lower().startswith("readme"):
             with open(os.path.join(folder, fn), "rb") as f:
                 n += store.add_document(course, fn, f.read())
     return n

@@ -6,10 +6,12 @@ from studybudd.store import Store
 from studybudd.llm import Gemini, LLMError
 from studybudd.trace import Trace
 from studybudd.transcribe import transcribe
+from studybudd.docs import DocStore, ingest_folder
 
 st.set_page_config(page_title="StudyBudd.ai", page_icon="📚")
 bank = json.load(open("data/problems.json"))
 store = Store("studybudd.db")
+docs = DocStore("studybudd.db")
 st.title("StudyBudd.ai")
 st.caption("Checks the work, finds the first wrong step where a tool can verify it, and hints without giving answers.")
 
@@ -23,6 +25,28 @@ if use_llm:
         llm = Gemini()
     except LLMError as e:
         st.sidebar.warning(f"{e}. Running the fixed pipeline.")
+
+st.sidebar.subheader("Class materials")
+course = st.sidebar.text_input("Course", "CSCI 353")
+use_docs = st.sidebar.checkbox("Use my class materials", value=True)
+ups = st.sidebar.file_uploader("Add lectures / notes (PDF, txt, md)", type=["pdf", "txt", "md"], accept_multiple_files=True)
+if ups and st.sidebar.button("Add to course"):
+    for f in ups:
+        n = docs.add_document(course, f.name, f.getvalue())
+        st.sidebar.success(f"{f.name}: {n} slides/pages indexed")
+if os.path.isdir("docs/lectures") and st.sidebar.button("Load docs/lectures folder"):
+    with st.spinner("Indexing..."):
+        st.sidebar.success(f"{ingest_folder(docs, course, 'docs/lectures')} slides/pages indexed")
+mine = docs.list_documents(course)
+st.sidebar.caption(f"{len(mine)} document(s), {sum(d['passages'] for d in mine)} slides/pages in {course}")
+if mine:
+    with st.sidebar.expander("Documents"):
+        for d in mine:
+            c1, c2 = st.columns([4, 1])
+            c1.write(f"{d['name']} ({d['passages']})")
+            if c2.button("x", key="del_" + d["name"]):
+                docs.delete_document(course, d["name"])
+                st.rerun()
 
 st.sidebar.subheader("Practice for you")
 for p in store.recommend(student, bank):
@@ -53,6 +77,12 @@ if st.session_state.get("unc"):
         st.write(f"• {u.get('where','?')}: read as `{u.get('read_as','')}`, could be {', '.join(map(str, u.get('could_be', [])))}")
 work = st.text_area("Your work. If you uploaded a photo, this is what I read: fix anything wrong, then check.", key="work_text", height=240)
 
+def show_sources(hits):
+    for h in hits:
+        with st.expander(f"📖 From your materials: {h['cite']}  ({h['title']})"):
+            st.text(h["excerpt"])
+
+
 confirmed = True
 if st.session_state.get("unc"):
     confirmed = st.checkbox("I checked the flagged cells above and the text matches my page", key="confirm_unc")
@@ -61,23 +91,39 @@ if clicked and not confirmed:
     st.error("Please check the flagged cells and tick the box first.")
 if clicked and confirmed and problem.strip() and work.strip():
     pid = "custom" if choice == "Custom" else choice.split(":")[0]
-    r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level)
+    r = analyze(problem, work, student, session, need_fwd, llm, store, pid, Trace(), level, docs if use_docs else None, course)
     st.subheader("Result")
     labels = {"valid": "✅ Verified correct", "error": "❌ Verified: a step is wrong", "incomplete": "⚠️ Verified so far, but something is missing",
               "cannot_verify": "❓ Cannot verify with a tool"}
     st.write(labels.get(r["verdict"], r["verdict"]), f"  (mode: {r['mode']})")
     if r["first_error"]:
         st.error(f"First wrong step: row {r['first_error']['row']}, {r['first_error'].get('node') or ''}. [verified by tool]")
-        st.info("Hint: " + r["hint"]["text"])
+        basis = {"template": "rule-based hint", "model": "model's own knowledge", "both": "model, using your materials"}.get(r["hint"].get("basis"), "")
+        st.info("Hint: " + r["hint"]["text"] + (f"  \n*({basis})*" if basis else ""))
+        show_sources(r["sources"])
     for o, h in zip(r["omissions"], r["omission_hints"]):
         st.warning(f"Missing: {o['detail']} [verified by tool]  \n{h['text']}")
+        show_sources(r["omission_sources"][r["omissions"].index(o)])
     for n in r["label_notes"]:
         st.info(n["detail"] + " [checker note]")
     for u in r["unverified"]:
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:
         st.write(n)
+    if r.get("related"):
+        st.write("Related in your materials (not tool-verified):")
+        show_sources(r["related"])
     if r["deliverables"]:
         st.caption("Assignment asks for: " + "; ".join(r["deliverables"]))
     with st.expander("Trace file"):
         st.code(r["trace"])
+
+with st.expander("Search my class materials"):
+    q = st.text_input("Try a search (shows what the app can retrieve)", key="docq")
+    if q:
+        hits = docs.search(q, course, k=4)
+        if not hits:
+            st.write("Nothing in your materials matches. The app will not guess.")
+        for h in hits:
+            st.write(f"**{h['doc'].rsplit('.', 1)[0]}, {h['label']}**: {h['title']} (score {h['score']})")
+            st.text(h["excerpt"])
