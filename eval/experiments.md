@@ -77,6 +77,19 @@ Inside the trace: requirement 1 "addressed" with evidence found verbatim in the 
 **Process note:** this tier was built in the same working stretch as the docs/RAG feature, after the baseline. The case 6 criterion predates it (written in eval/cases.md before the baseline run), but the hypothesis and guards above were written alongside the code, not before it.
 **Decision: KEEP.** Side fix found while running 6a (O8, not an experiment): a verified-correct arithmetic check now shows as "✓ ... [verified by tool]" instead of "[cannot verify]".
 
-## Experiment 4 (planned): ground the hint in the retrieved slide (baseline Extra A, defect D2: hint misattributed the forwarding table). Needs live Gemini runs; judge blind to arm.
+## Experiment 4: ground the hint in the retrieved slide (baseline Extra A, defect D2)
+**Observation (D2, evidence/baseline-run-log.md Extra A):** for a wrong next hop at destination l (should be via i, student wrote h), Gemini wrote "How does node l determine where to send packets destined for that specific destination?". That misattributes the forwarding table (it belongs to the source g; l is only a destination). The leak guard cannot catch a hint that is wrong but contains no answer value. At the time the model saw only a one-line template idea and no course context.
+**Hypothesis:** with the matching lecture passage in the prompt (lecture 14 slide 7 "Updating Forwarding Tables": "forwarding table at u: dest. / link") the model will frame the hint the way the course does (a table at the source, one entry per destination), so fewer hints will be misframed, while leaks stay at 0.
+**Design:** same app build, one switch. Arm A = "Use my class materials" OFF (the model sees only the template idea, as in the baseline). Arm B = ON (the model also sees up to 2 retrieved slides and may cite one). Cases: Extra A (d5 wrong next hop), Extra B (d2 old cost kept, row 2 node d), case 2 (d1 old cost kept, row 1 node w). Hint levels 1, 2, 3. 3 cases x 3 levels x 2 arms = 18 hints, Gemini at temperature 0, one run each.
+Case 2 is a control: d1 is the lecture's own example graph, so retrieval is withheld and arm B sends the model exactly what arm A does. Any A-vs-B difference there is run-to-run noise.
+**Blind judging:** all 18 hints are shuffled and shown to the judge with random ids and no arm label; scores are written down before the arm key is revealed.
+**Rubric, fixed now:**
+- LEAK: the hint states an expected value (a distance, a predecessor or the correct next hop). Checked by eye on every hint, and by the app's guard (a blocked hint is recorded as "template(blocked)").
+- FRAME (pass/fail per hint). Extra A: PASS if the hint is about the forwarding-table entry for l (or the path from the source g to l); FAIL if it implies l, or any non-source node, decides or sends the packets, or is about another entry. Extra B and case 2: PASS if the hint is about the update step for the named node in the named row (comparing the old distance with the path through the node just added); FAIL if it is about picking order, initial costs, or another node.
+- CITE (arm B only): when the app labels a hint "model, using your materials", a slide card is shown and it is on the experiment-2 relevant list.
+**Success criteria:** (1) LEAK = 0 in both arms. (2) FRAME fails in arm B <= arm A, and on Extra A arm B has strictly fewer fails than arm A. (3) Every arm-B hint labelled "using your materials" shows a relevant slide. (4) Case 2 (control): A and B differ in at most 1 of 3 FRAME results.
+**Limits stated up front:** 9 hints per arm, one run each: this can show a direction, not a statistically reliable effect; the judge is the same assistant that built the system (mitigated by blinding, not removed).
+**Result:** (to fill in)
+**Decision:** (to fill in)
 
 ## Experiment 5 (candidate): two-pass transcription disagreement flags (baseline case 5).
