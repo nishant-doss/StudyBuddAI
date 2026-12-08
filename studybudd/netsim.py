@@ -148,3 +148,22 @@ def check_aspath_claim(relationships, path, claimed):
     if ok == (c == "valid"):
         return {"status": "correct", "path": " ".join(p)}
     return {"status": "incorrect", "path": " ".join(p), "is_valid": ok, "why": why}
+
+
+def relationship_in_text(rel, text):
+    """Direction matters: 'C>A' (C is a customer of A) must be stated that way in the text; 'A~B' as peers.
+    Returns True only when a recognised phrase in `text` states exactly that relationship."""
+    m = re.fullmatch(r"\s*(\w+)\s*([>~])\s*(\w+)\s*", str(rel))
+    if not m:
+        return False
+    a, op, b = (re.escape(m.group(1)), m.group(2), re.escape(m.group(3)))
+    t = " ".join(str(text).split())
+    if op == "~":
+        pats = [rf"\b{a}\s+and\s+{b}\s+(?:are\s+)?peers?\b", rf"\b{b}\s+and\s+{a}\s+(?:are\s+)?peers?\b",
+                rf"\b{a}\s+(?:is\s+)?(?:a\s+)?peers?\s+(?:of|with)\s+{b}\b", rf"\b{b}\s+(?:is\s+)?(?:a\s+)?peers?\s+(?:of|with)\s+{a}\b",
+                rf"\bpeers?\s*(?:[:(]\s*)?{a}\s*[-,~]\s*{b}\b", rf"\bpeers?\s*(?:[:(]\s*)?{b}\s*[-,~]\s*{a}\b"]
+    else:  # a is a customer of b
+        pats = [rf"\b{a}\s+is\s+(?:a\s+|the\s+)?customer\s+of\s+{b}\b", rf"\b{b}\s+has\s+(?:a\s+|the\s+)?customer\s+{a}\b",
+                rf"\b{b}\s+is\s+(?:a\s+|the\s+)?provider\s+(?:of|to|for)\s+{a}\b", rf"\b{a}\s+is\s+{b}'s\s+customer\b",
+                rf"\b{a}\s+buys\s+transit\s+from\s+{b}\b", rf"\b{a}\s*>\s*{b}\b"]
+    return any(re.search(p, t, re.I) for p in pats)

@@ -25,3 +25,10 @@ def test_as_path_valley_free():
     v, why = ok("p q r")  # q exports a peer route to a peer
     assert not v and "q" in why
     assert not ok("c1 c2")[0]  # not neighbours
+
+
+def test_relationship_direction_must_match_the_text():
+    from studybudd.netsim import relationship_in_text as r
+    t = "p and q are peers. c1 is a customer of p. r has a customer c3. d is a provider of e."
+    assert r("p~q", t) and r("q~p", t) and r("c1>p", t) and r("c3>r", t) and r("e>d", t)
+    assert not r("r>c3", t) and not r("p>c1", t) and not r("q~z", t) and not r("d>e", t)

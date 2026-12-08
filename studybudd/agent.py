@@ -1,7 +1,7 @@
 """Tool-using agent. The model decides which tool to call and on what; the tools (not the model) make verdicts."""
 from .dijkstra import parse_graph, parse_submission, check_table
 from .tools import check_arithmetic
-from .netsim import check_dv_cells, check_aspath_claim
+from .netsim import check_dv_cells, check_aspath_claim, relationship_in_text
 from .llm import LLMError
 
 DECLS = [
@@ -117,8 +117,12 @@ def run_agent(llm, problem, work, trace, need_fwd=True, max_steps=5):
                 else:
                     rels = args.get("relationships") if isinstance(args.get("relationships"), list) else []
                     path = str(args.get("path", ""))
+                    unstated = [r for r in rels if not relationship_in_text(r, problem)]
                     if not rels or not _norm(path) in _norm(problem + work):
                         res = {"error": "The path must be copied exactly from the assignment or the student's work, with relationships stated in the text."}
+                    elif unstated:
+                        res = {"error": f"These relationships are not stated, in that direction, in the assignment text: {', '.join(map(str, unstated[:5]))}. "
+                                        "'C>A' means C is a customer of A; 'A~B' means peers. Re-read the assignment and copy only what it states."}
                     else:
                         res = check_aspath_claim(rels, path, args.get("claimed", ""))
                         results.append({"tool": name, "result": res, "args": args})
