@@ -134,3 +134,28 @@ def test_need_forwarding_comes_from_the_app_not_from_the_model():
 def test_unknown_tool_error_lists_valid_tools():
     _, llm = _run("x", "y", [[{"name": "delete_everything", "args": {}}]])
     assert "check_dijkstra_table" in llm.seen[-1]["functionResponse"]["response"]["error"]
+
+
+DV_PROBLEM = ("Distance vector, rounds. Link S-a 1, a-b 1, b-c 1, a-c 5. Destination S. The link S-a fails. No poison reverse. "
+              "Fill D_a(S), D_b(S), D_c(S) for rounds 1 and 2.")
+
+
+def test_dv_tool_flags_wrong_cell_without_revealing_value_and_rejects_invented_edges():
+    work = "round 1: a=3 b=2 c=3\nround 2: a=3 b=9 c=3"
+    cells = ["1,a,3", "1,b,2", "1,c,3", "2,a,3", "2,b,9", "2,c,3"]
+    args = {"edges": ["S-a 1", "a-b 1", "b-c 1", "a-c 5"], "dest": "S", "failed_link": "S-a", "poison_reverse": False, "cells": cells}
+    r, llm = _run(DV_PROBLEM, work, [[{"name": "check_dv_table", "args": args}]])
+    fe = r["first_error"]
+    assert fe["kind"] == "dv_error" and fe["node"] == "b" and "round 2" in fe["detail"]
+    assert "4" not in r["hint"]["text"]
+    bad = dict(args, edges=["S-a 1", "a-z 1"])
+    r2, llm2 = _run(DV_PROBLEM, work, [[{"name": "check_dv_table", "args": bad}]])
+    assert "error" in llm2.seen[-1]["functionResponse"]["response"] and r2["first_error"] is None
+
+
+def test_as_path_tool_checks_only_the_valid_invalid_call():
+    prob = "Relationships: c1 is a customer of p, p and q are peers, q and r are peers. Is the path p q r valid or invalid?"
+    r, _ = _run(prob, "p q r: valid", [[{"name": "check_as_path", "args": {"relationships": ["c1>p", "p~q", "q~r"], "path": "p q r", "claimed": "valid"}}]])
+    assert r["first_error"]["kind"] == "aspath_error" and "invalid" in r["first_error"]["detail"]
+    r, _ = _run(prob, "p q r: invalid", [[{"name": "check_as_path", "args": {"relationships": ["c1>p", "p~q", "q~r"], "path": "p q r", "claimed": "invalid"}}]])
+    assert r["first_error"] is None and r["verdict"] != "error"

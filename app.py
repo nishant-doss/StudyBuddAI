@@ -120,7 +120,7 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.caption("Checked against the graph in the assignment text: " + r["graph_summary"])
     if r["first_error"]:
         fe = r["first_error"]
-        where = f"calculation {fe['detail'].split(':')[0]}" if fe["kind"] == "arithmetic_error" else f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")
+        where = fe["detail"] if fe["kind"] in ("dv_error", "aspath_error") else f"calculation {fe['detail'].split(':')[0]}" if fe["kind"] == "arithmetic_error" else f"forwarding table, destination {fe.get('node')}" if fe.get("row") is None and fe.get("node") else (f"row {fe['row']}, column {fe.get('node') or ''}" if fe.get("row") is not None else "")
         st.error(f"First wrong step: {where}. [verified by tool]")
         if r.get("echo"):
             e = r["echo"]
@@ -137,6 +137,8 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.info(n["detail"] + " [checker note]")
     for v in r.get("verified_ok", []):
         st.success(f"Calculation check: {v['detail'].replace(': correct', '')} is arithmetically right. This checks only the calculation, not your reasoning or whether it answers the question.")
+    for n in r.get("tool_notes", []):
+        st.success(n + " [verified by simulation]")
     for u in r["unverified"]:
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:

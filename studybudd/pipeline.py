@@ -53,6 +53,19 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
                 report["findings"].append({"row": None, "kind": {"incorrect": "arithmetic_error", "correct": "arithmetic_verified"}.get(st, "arithmetic_unverified"),
                     "severity": {"incorrect": "error", "correct": "note"}.get(st, "unverified"), "node": None,
                     "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}" + (f" ({r['result']['reason']})" if r["result"].get("reason") else ""), "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
+        for r in agent_out["results"]:
+            if r.get("tool") in ("check_dv_table", "check_as_path"):
+                st, rr = r["result"]["status"], r["result"]
+                if r["tool"] == "check_dv_table":
+                    where = f"round {rr.get('round')}, D_{rr.get('node')}({r['args'].get('dest')})"
+                    detail = f"distance-vector trace: {where} is not what the protocol gives ({rr.get('n_wrong')} of {rr.get('n_checked')} cells checked are off)" if st == "incorrect" else f"distance-vector trace: {rr.get('n_checked', 0)} cells you wrote are consistent with the protocol (only the cells you filled in were checked)" if st == "correct" else f"distance-vector trace: {rr.get('reason') or rr.get('error')}"
+                    kind, node = "dv_error", rr.get("node")
+                else:
+                    detail = f"path {rr.get('path') or r['args'].get('path')}: " + (f"your valid/invalid call disagrees with the export rules ({'the path is valid' if rr.get('is_valid') else 'the path is invalid: ' + str(rr.get('why'))})" if st == "incorrect" else "valid/invalid call matches the export rules (preferred-ness not checked)" if st == "correct" else rr.get("reason", "cannot verify"))
+                    kind, node = "aspath_error", None
+                report["findings"].append({"row": None, "kind": kind if st == "incorrect" else kind.replace("_error", "_verified") if st == "correct" else kind.replace("_error", "_unverified"),
+                    "severity": {"incorrect": "error", "correct": "note"}.get(st, "unverified"), "node": node, "detail": detail, "secret": {},
+                    "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
     if dres is None and graph is not None:  # the agent may skip the tool (or only call another one): the checker still runs
         dres = check_table(graph, parse_submission(work, graph["nodes"]), need_fwd)
         trace.add("tool_call", name="check_dijkstra_table", args={"need_forwarding": need_fwd}, result={"verdict": dres["verdict"], "n_findings": len(dres["findings"])})
@@ -65,7 +78,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
                                "any comments are model review and may be wrong.")
         report["verdict"] = "cannot_verify"
-    if report["verdict"] == "cannot_verify" and any(f["kind"] == "arithmetic_error" for f in report["findings"]):
+    if report["verdict"] == "cannot_verify" and any(f["kind"] in ("arithmetic_error", "dv_error", "aspath_error") for f in report["findings"]):
         report["verdict"] = "error"  # the tool did verify a mistake, even though the rest cannot be checked
     if not report["deliverables"]:
         report["deliverables"] = heuristic_deliverables(problem)
@@ -102,6 +115,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["omissions"] = omissions
     report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note" and f["kind"] == "label_rebuilt"]
     report["verified_ok"] = [f for f in report["findings"] if f["kind"] == "arithmetic_verified"]
+    report["tool_notes"] = [f["detail"] for f in report["findings"] if f["kind"] in ("dv_verified", "aspath_verified")]
     report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
     def _src(f):
         if f["kind"].startswith("arithmetic"):

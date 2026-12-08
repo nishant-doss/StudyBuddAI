@@ -46,6 +46,8 @@ TEMPLATES = {
         "Trace {node} back through its predecessors to {src}. Which neighbour of {src} do you pass through last?"],
     "missing_cell": ["Row {row}, column {node} is blank. Is {node} in N' yet?", "Nodes outside N' always need a D, p entry.", "Fill column {node} in row {row} with the D, p after this step."],
     "missing_deliverable": ["Re-read the assignment. Is every part answered?", "One required part does not appear in your work. Compare the list with what you wrote.", "Which item in the required list has nothing matching it in your work?"],
+    "dv_error": ["Recheck that round for that node: which neighbours' vectors did it actually receive in the previous round?", "Each round, a node recomputes from the vectors its neighbours sent last round, not this round. Redo that node's minimum over its neighbours.", "List the neighbour costs plus the advertised distances from the previous round for that node, then take the minimum. If poison reverse applies, a neighbour may advertise infinity to you."],
+    "aspath_error": ["Recheck the export rule at each AS along that path.", "For each AS in the middle of the path, ask: who did it learn the route from (customer, peer or provider), and who is it passing it to?", "A route learned from a peer or a provider should only be passed on to customers. Find the AS that breaks that rule, or confirm none does."],
     "arithmetic_error": ["Recheck that calculation step by step.", "Recompute that expression, one operation at a time, in the order the operators require.", "Write each intermediate result on its own line, then compare with what you wrote."],
 }
 DEFAULT = ["Take another look at that step.", "Re-check that step against the rule you used.", "Redo that step and compare."]
@@ -123,7 +125,7 @@ def make_hint(f, level, llm=None, trace=None, passages=None, src=None):
     base = template_hint(f, level, src=src)
     if trace:
         trace.add("hint_ctx", kind=f["kind"], src=src, node=f.get("node"))
-    if llm is None or f["severity"] == "unverified" or f["kind"] == "arithmetic_error":
+    if llm is None or f["severity"] == "unverified" or f["kind"] in ("arithmetic_error", "dv_error", "aspath_error"):
         return {"text": base, "source": "template", "basis": "template"}
     from .llm import LLMError
     try:
