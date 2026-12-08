@@ -115,7 +115,10 @@ if clicked and confirmed and problem.strip() and work.strip():
     st.subheader("Result")
     labels = {"valid": "✅ Verified correct", "error": "❌ Verified: a step is wrong", "incomplete": "⚠️ Verified so far, but something is missing",
               "cannot_verify": "❓ Cannot verify with a tool"}
-    st.write(labels.get(r["verdict"], r["verdict"]), f"  (mode: {r['mode']})")
+    head = labels.get(r["verdict"], r["verdict"])
+    if r["verdict"] == "cannot_verify" and (r.get("tool_notes") or r.get("verified_ok")):
+        head = "✅ Parts verified by a tool (the rest is not checked)"
+    st.write(head, f"  (mode: {r['mode']})")
     if r.get("graph_summary"):
         st.caption("Checked against the graph in the assignment text: " + r["graph_summary"])
     if r["first_error"]:

@@ -75,8 +75,11 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         if report["verdict"] == "valid" and any(f["kind"] == "arithmetic_error" for f in report["findings"]):
             report["verdict"] = "error"  # a verified arithmetic mistake outranks a correct table
     elif graph is None:
-        report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
-                               "any comments are model review and may be wrong.")
+        if any(f["kind"].startswith(("dv_", "aspath_", "arithmetic_")) for f in report["findings"]):
+            report["notes"].append("A tool verified only the parts marked [verified by tool]. Anything else below is model review and may be wrong.")
+        else:
+            report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
+                                   "any comments are model review and may be wrong.")
         report["verdict"] = "cannot_verify"
     if report["verdict"] == "cannot_verify" and any(f["kind"] in ("arithmetic_error", "dv_error", "aspath_error") for f in report["findings"]):
         report["verdict"] = "error"  # the tool did verify a mistake, even though the rest cannot be checked
