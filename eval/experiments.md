@@ -51,8 +51,16 @@ Held-out check (guards against tuning to six cases), queries given directly, top
 H1 "BGP local preference" -> 16/13. H2 "count to infinity distance vector loops" -> 14/25, 14/26. H3 "Bellman-Ford equation" -> 14/18, 14/19. H4 "IP TTL loop prevention" -> nothing (lecture 11 is not in the pack). H5 "link state reliable flooding LSA" -> 14/5, 14/6. H6 "routing convergence time after link failure" -> 14/8, 14/9, 14/10. H7 "chocolate cake recipe" -> nothing.
 Criteria: Q1 no irrelevant slide shown in any of the 6 cases. Q2 cases 4,5,A,B keep a relevant slide. Q3 cases 2,7 show nothing, or only slide 12. Q4 retest.py still 6/8. Q5 held-out: H1,H2,H3,H5,H6 each show >=1 relevant slide and no irrelevant one; H4 and H7 show nothing.
 **Change (iteration 2):** remove the title gate; a passage qualifies on term coverage >=75% only.
-**Result, iteration 2:** (to fill in)
-**Decision:** (to fill in)
+**Result, iteration 2 (evidence/exp2-scored-before-it1.txt, evidence/exp2-scored-it2.txt; all three versions scored with the corrected labels):**
+| | P1/Q1 cases with an irrelevant source | P2/Q2 keep a relevant slide | P3/Q3 d1 cases show nothing (or only slide 12) | held-out Q5 (7 queries) | retest.py |
+|---|---|---|---|---|---|
+| before (coverage >= 40%) | 4 | 4/4 | 0/2 | 2/7 | 6/8 |
+| iteration 1 (title gate) | 2 | 4/4 | 0/2 | 1/7 | 6/8 |
+| iteration 2 (coverage >= 75%) | **0** | 4/4 | **2/2** | 5/7 | 6/8 |
+Q1-Q4 met. **Q5 not met (5/7, target 7/7).** The two misses, scored as written: H2 "count to infinity distance vector loops" also showed lecture 15 slides 34 and 38 (BGP slides that explicitly contrast path-vector with count-to-infinity: related, but not on my list), and H3 "Bellman-Ford equation" also showed 14/20, the Distance Vector intro (related, not on my list). Both are precision judgements on borderline-relevant slides, not unrelated slides, but I am not relabelling them after the fact.
+Why the title gate failed and plain coverage worked: the gate let in a slide because of one generic word in its title ("update"), while requiring most of the query's words in the slide's body keeps out slides that merely share one word.
+**Honest limits:** six scored cases plus seven held-out queries is a small sample; iteration 2 was chosen after inspecting iteration 1's failures, so the six cases are not a clean test (the held-out set is the check, and it improved 2/7 to 5/7); a strict 75% rule trades recall for precision (it returns nothing for many natural-language questions); text-only extraction loses figures and the Dijkstra pseudocode on lecture 13 slide 12.
+**Decision: KEEP iteration 2.** Wrong-slide sources are worse than no source for a tutor, and the held-out set improved. Revisit recall (query expansion or embeddings) as a next step.
 
 ## Experiment 3 (planned): model-review tier for non-Dijkstra work (baseline case 6)
 Observation O7 (case 6 failed: requirements extracted but never compared with the work). Success criteria were already fixed in the baseline: "omission named, findings labelled correctly". Needs a live Gemini run.

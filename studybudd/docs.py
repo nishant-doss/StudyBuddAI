@@ -148,9 +148,8 @@ class DocStore:
         scored = []
         for r, toks in docs:
             tf, dl, s = Counter(toks), len(toks), 0.0
-            title_hit = bool(qset & set(tokens(r[4])))
-            if not qset or not (title_hit or len(qset & tf.keys()) / len(qset) >= min_cov):
-                continue  # off-topic: the query neither matches the slide's title nor covers most of its terms. Better nothing than a wrong slide
+            if not qset or len(qset & tf.keys()) / len(qset) < min_cov:
+                continue  # off-topic: most of the query's terms are absent. Better nothing than a wrong slide
             for t in set(qt):
                 if t in tf:
                     idf = math.log(1 + (N - df[t] + 0.5) / (df[t] + 0.5))

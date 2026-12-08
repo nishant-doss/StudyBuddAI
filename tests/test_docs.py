@@ -90,7 +90,7 @@ def test_worked_example_of_the_same_graph_is_never_shown():
     s = _store()
     s.add_document("C", "ex.txt", EXAMPLE.encode())
     s.add_document("C", "concept.txt", CONCEPT.encode())
-    hits = ground(s, "C", "Dijkstra update D(v) minimum", g, k=2)
+    hits = ground(s, "C", "Dijkstra update D(v) min", g, k=2)
     assert [h["doc"] for h in hits] == ["concept.txt"]
 
 

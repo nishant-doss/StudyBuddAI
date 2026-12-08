@@ -1,0 +1,21 @@
+##### ITERATION 2 (coverage>=0.75 only)
+case  2: shown=[]  irrelevant=[]
+case  4: shown=['14-intra-domain-routing-protocols, slide 7', '13-routing-fundamentals, slide 13']  irrelevant=[]
+case  5: shown=['13-routing-fundamentals, slide 13']  irrelevant=[]
+case  7: shown=[]  irrelevant=[]
+case  A: shown=['14-intra-domain-routing-protocols, slide 7', '13-routing-fundamentals, slide 13']  irrelevant=[]
+case  B: shown=['13-routing-fundamentals, slide 13']  irrelevant=[]
+
+P1 cases showing an irrelevant source: 0 []   (target 0)
+P2 cases 4,5,A,B still showing a relevant slide: 4/4 ['4', '5', 'A', 'B']   (target 4/4)
+P3 cases 2,7 showing nothing: 2/2 ['2', '7']   (target 2/2)
+
+held-out (direct queries, top 3):
+  PASS  H1 BGP local preference                            shown=['16-the-border-gateway-protocol, slide 13']
+  FAIL  H2 count to infinity distance vector loops         shown=['15-inter-domain-routing, slide 38', '15-inter-domain-routing, slide 34', '14-intra-domain-routing-protocols, slide 25']
+  FAIL  H3 Bellman-Ford equation                           shown=['14-intra-domain-routing-protocols, slide 18', '14-intra-domain-routing-protocols, slide 19', '14-intra-domain-routing-protocols, slide 20']
+  PASS  H4 IP TTL loop prevention                          shown=[]
+  PASS  H5 link state reliable flooding LSA                shown=['14-intra-domain-routing-protocols, slide 6', '14-intra-domain-routing-protocols, slide 5']
+  PASS  H6 routing convergence time after link failure     shown=['14-intra-domain-routing-protocols, slide 9']
+  PASS  H7 chocolate cake recipe                           shown=[]
+Q5 held-out passing: 5/7   (target 7/7)
