@@ -112,6 +112,8 @@ if clicked and confirmed and problem.strip() and work.strip():
         show_sources(r["omission_sources"][r["omissions"].index(o)])
     for n in r["label_notes"]:
         st.info(n["detail"] + " [checker note]")
+    for v in r.get("verified_ok", []):
+        st.success(f"✓ {v['detail'].replace(': correct', '')} [verified by tool]")
     for u in r["unverified"]:
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:

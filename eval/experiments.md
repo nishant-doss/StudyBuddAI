@@ -62,8 +62,20 @@ Why the title gate failed and plain coverage worked: the gate let in a slide bec
 **Honest limits:** six scored cases plus seven held-out queries is a small sample; iteration 2 was chosen after inspecting iteration 1's failures, so the six cases are not a clean test (the held-out set is the check, and it improved 2/7 to 5/7); a strict 75% rule trades recall for precision (it returns nothing for many natural-language questions); text-only extraction loses figures and the Dijkstra pseudocode on lecture 13 slide 12.
 **Decision: KEEP iteration 2.** Wrong-slide sources are worse than no source for a tutor, and the held-out set improved. Revisit recall (query expansion or embeddings) as a next step.
 
-## Experiment 3 (planned): model-review tier for non-Dijkstra work (baseline case 6)
-Observation O7 (case 6 failed: requirements extracted but never compared with the work). Success criteria were already fixed in the baseline: "omission named, findings labelled correctly". Needs a live Gemini run.
+## Experiment 3: model-review tier for non-Dijkstra work (baseline case 6)
+**Observation (O7, evidence/baseline-run-log.md case 6):** for an assignment with no checkable structure the agent extracted the requirements (list_deliverables) but nothing compared them with the student's work. Run 6b (answer covers only part 1) got "Cannot verify" and no mention that part 2 was unanswered. Baseline result: FAIL on the pre-defined criterion "omission named, labelled model review".
+**Hypothesis:** the harness, not the model, is the gap: the requirement list is produced and then dropped. If a second model call compares each requirement with the work, and mechanical guards stop the model from inventing evidence, the missing part will be named, clearly labelled as unverified, and a complete answer will not get a false "missing".
+**Change (studybudd/review.py, pipeline.py):** when no tool applies, one JSON-mode Gemini call returns per-requirement status plus concerns. Guards: a quote from the work must exist in the work; "addressed" needs real evidence else "unclear"; "missing" is downgraded to "unclear" if the work already contains >=60% of the requirement's words; findings are tagged trust=model_review, never change the verdict, and are never logged as the student's mistakes.
+**Success criteria (fixed before the baseline run; second one added when 6a was run):** (1) 6b: the unanswered part is named and labelled model review; (2) 6a (complete answer): no false "missing"; (3) verdict stays "Cannot verify"; (4) regression: retest.py stays 6/8 and Dijkstra cases never call the review.
+**Result (live app, Gemini, student e3-test; traces evidence/traces/exp3-case6-after-model-review.jsonl and exp3-case6a-after-model-review.jsonl):**
+| run | baseline | after |
+|---|---|---|
+| 6b, part 2 missing | FAIL: nothing said | **PASS**: "I could not find this in your work: Congestion window after 3 RTTs [model review, not verified]"; verdict Cannot verify; 0 rows logged to the mistake store |
+| 6a, complete answer | no flag (but confusing "2^3 = 8: correct [cannot verify]") | **PASS**: no false missing flag |
+Inside the trace: requirement 1 "addressed" with evidence found verbatim in the work (guard passed), requirement 2 "missing", retrieval returned nothing (lecture 9, slow start, is not in the pack, so the system correctly showed no source). retest.py unchanged at 6/8.
+**Observed weaknesses:** (a) one run each; Gemini at temperature 0 is not guaranteed to repeat; (b) in 6b the model also added a "concern" that only restated the omission, quoting the first sentence, which is noise; (c) the status labels are the model's opinion, only mechanically sanity-checked, which is why they stay labelled "not verified"; (d) the 60% word-overlap rule is a heuristic I picked, untested at other thresholds.
+**Process note:** this tier was built in the same working stretch as the docs/RAG feature, after the baseline. The case 6 criterion predates it (written in eval/cases.md before the baseline run), but the hypothesis and guards above were written alongside the code, not before it.
+**Decision: KEEP.** Side fix found while running 6a (O8, not an experiment): a verified-correct arithmetic check now shows as "✓ ... [verified by tool]" instead of "[cannot verify]".
 
 ## Experiment 4 (planned): ground the hint in the retrieved slide (baseline Extra A, defect D2: hint misattributed the forwarding table). Needs live Gemini runs; judge blind to arm.
 

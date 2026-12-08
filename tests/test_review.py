@@ -60,3 +60,16 @@ def test_pipeline_keeps_verdict_cannot_verify_and_does_not_log_model_guesses():
     assert r["verdict"] == "cannot_verify" and r["first_error"] is None
     assert [o["trust"] for o in r["omissions"]] == ["model_review"]
     assert st.weak_spots("x") == []
+
+
+def test_correct_arithmetic_is_shown_as_verified_not_as_a_problem():
+    class Calc:
+        def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+            if json_mode:
+                return {"parts": [{"text": json.dumps({"items": [], "concerns": []})}]}
+            last = contents[-1]["parts"][0]
+            if "functionResponse" in last:
+                return {"parts": [{"text": "done"}]}
+            return {"parts": [{"functionCall": {"name": "check_arithmetic", "args": {"expression": "2**3", "claimed": "8"}}}]}
+    r = analyze("State 2^3.", "2^3 = 8", llm=Calc(), trace=Trace(tempfile.mkdtemp()))
+    assert [v["kind"] for v in r["verified_ok"]] == ["arithmetic_verified"] and r["unverified"] == [] and r["first_error"] is None

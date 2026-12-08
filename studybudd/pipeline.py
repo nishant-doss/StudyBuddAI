@@ -34,8 +34,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         for r in agent_out["results"]:
             if r.get("tool") == "check_arithmetic":
                 st = r["result"]["status"]
-                report["findings"].append({"row": None, "kind": "arithmetic_error" if st == "incorrect" else "arithmetic_unverified",
-                    "severity": "error" if st == "incorrect" else "unverified", "node": None,
+                report["findings"].append({"row": None, "kind": {"incorrect": "arithmetic_error", "correct": "arithmetic_verified"}.get(st, "arithmetic_unverified"),
+                    "severity": {"incorrect": "error", "correct": "note"}.get(st, "unverified"), "node": None,
                     "detail": f"{r['args'].get('expression')} = {r['args'].get('claimed')}: {st}", "secret": r["result"].get("secret", {}), "trust": "verified" if st != "cannot_verify" else "cannot_verify"})
     if dres is None and graph is not None and (agent_out is None or not agent_out["results"]):
         dres = check_table(graph, parse_submission(work, graph["nodes"]), need_fwd)
@@ -68,7 +68,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     first = errors[0] if errors else None
     report["first_error"] = first
     report["omissions"] = omissions
-    report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note"]
+    report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note" and f["kind"] == "label_rebuilt"]
+    report["verified_ok"] = [f for f in report["findings"] if f["kind"] == "arithmetic_verified"]
     report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
     def _src(f):
         q = KIND_QUERY.get(f["kind"]) or problem[:300]

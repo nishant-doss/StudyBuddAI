@@ -1,0 +1,8 @@
+{"t": 1796695360.855, "event": "input", "problem_id": "custom", "student": "e3-test", "problem": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "work": "Slow start doubles the congestion window every RTT until it reaches the threshold. Starting at 1 MSS: after 1 RTT it is 2, after 2 RTTs it is 4, after 3 RTTs it is 8 MSS (2^3 = 8).", "mode": "agent"}
+{"t": 1796695361.584, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Explanation of TCP slow start", "Congestion window after 3 RTTs"]}, "result": {"recorded": 2}}
+{"t": 1796695361.585, "event": "tool_call", "name": "check_arithmetic", "args": {"claimed": "8", "expression": "2^3"}, "result": {"status": "correct"}}
+{"t": 1796695362.415, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "hits": [], "withheld_same_example": []}
+{"t": 1796695363.123, "event": "review_error", "error": "Gemini request failed: HTTPError"}
+{"t": 1796695363.156, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "hits": [], "withheld_same_example": []}
+{"t": 1796695363.156, "event": "state_update", "student": "e3-test", "logged": []}
+{"t": 1796695363.156, "event": "report", "verdict": "cannot_verify", "first_error": null, "hint": null, "n_omissions": 0}

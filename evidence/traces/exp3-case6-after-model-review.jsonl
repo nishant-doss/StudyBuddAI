@@ -1,0 +1,8 @@
+{"t": 1796695335.499, "event": "input", "problem_id": "custom", "student": "e3-test", "problem": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "work": "Slow start doubles the window each RTT until it reaches the threshold.", "mode": "agent"}
+{"t": 1796695336.171, "event": "tool_call", "name": "list_deliverables", "args": {"items": ["Explanation of TCP slow start", "Congestion window after 3 RTTs"]}, "result": {"recorded": 2}}
+{"t": 1796695336.899, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "hits": [], "withheld_same_example": []}
+{"t": 1796695337.97, "event": "review", "items": [{"requirement": "Explanation of TCP slow start", "status": "addressed", "evidence": "Slow start doubles the window each RTT until it reaches the threshold."}, {"requirement": "Congestion window after 3 RTTs", "status": "missing", "evidence": ""}], "n_concerns": 1}
+{"t": 1796695337.998, "event": "retrieval", "kind": "missing_deliverable", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "hits": [], "withheld_same_example": []}
+{"t": 1796695338.016, "event": "retrieval", "kind": "assignment", "query": "1. Explain how TCP slow start works.\n2. State the congestion window after 3 RTTs.", "hits": [], "withheld_same_example": []}
+{"t": 1796695338.016, "event": "state_update", "student": "e3-test", "logged": []}
+{"t": 1796695338.016, "event": "report", "verdict": "cannot_verify", "first_error": null, "hint": null, "n_omissions": 1}
