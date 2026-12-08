@@ -38,7 +38,10 @@ def extract_pages(data, name):
     """bytes -> [(pdf_page_number, text)]. PDF via PyMuPDF (keeps word spaces); .txt/.md split into ~1200-char chunks."""
     low = name.lower()
     if low.endswith(".pdf"):
-        import fitz  # PyMuPDF
+        try:
+            import fitz  # PyMuPDF
+        except ImportError as e:
+            raise RuntimeError("Reading PDFs needs PyMuPDF. In your terminal (venv active) run: pip install pymupdf") from e
         doc = fitz.open(stream=data, filetype="pdf")
         return [(i + 1, p.get_text()) for i, p in enumerate(doc)]
     text = data.decode("utf-8", errors="replace")

@@ -32,11 +32,16 @@ use_docs = st.sidebar.checkbox("Use my class materials", value=True)
 ups = st.sidebar.file_uploader("Add lectures / notes (PDF, txt, md)", type=["pdf", "txt", "md"], accept_multiple_files=True)
 if ups and st.sidebar.button("Add to course"):
     for f in ups:
-        n = docs.add_document(course, f.name, f.getvalue())
-        st.sidebar.success(f"{f.name}: {n} slides/pages indexed")
+        try:
+            st.sidebar.success(f"{f.name}: {docs.add_document(course, f.name, f.getvalue())} slides/pages indexed")
+        except RuntimeError as e:
+            st.sidebar.error(str(e))
 if os.path.isdir("docs/lectures") and st.sidebar.button("Load docs/lectures folder"):
     with st.spinner("Indexing..."):
-        st.sidebar.success(f"{ingest_folder(docs, course, 'docs/lectures')} slides/pages indexed")
+        try:
+            st.sidebar.success(f"{ingest_folder(docs, course, 'docs/lectures')} slides/pages indexed")
+        except RuntimeError as e:
+            st.sidebar.error(str(e))
 mine = docs.list_documents(course)
 st.sidebar.caption(f"{len(mine)} document(s), {sum(d['passages'] for d in mine)} slides/pages in {course}")
 if mine:
