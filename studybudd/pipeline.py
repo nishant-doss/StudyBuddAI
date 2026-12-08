@@ -105,7 +105,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         tf = parse_tf(problem, work)
         if len(tf) >= 2 and docs is not None:
             t = check_tf(llm, docs, course, tf, trace)
-            report["findings"] += t["findings"]
+            # the free-text review can state the right answer to a True/False item; the statement check replaces it
+            report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"] + t["findings"]
             report["tf_summary"] = t["summary"]
             report["deliverables"] = [f"Statement {n}" for n, _, _ in tf]  # the code counts the statements; the model may drop one
         elif len(tf) >= 2:

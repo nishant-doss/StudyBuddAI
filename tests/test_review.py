@@ -171,7 +171,7 @@ class _Docs:
 
 class _TF:
     def __init__(self, stance, quote):
-        self.r = {"stance": stance, "quote": quote}
+        self.r = {"stance": stance, "quote": quote, "verdict": "false" if stance == "contradicts" else "true"}
 
     def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
         return {"parts": [{"text": json.dumps(self.r)}]}
@@ -188,3 +188,14 @@ def test_tf_flags_only_answers_a_slide_contradicts_and_quote_must_be_real():
     fake = check_tf(_TF("contradicts", "this quote is invented"), docs, None, items)
     assert fake["findings"] == [] and "could not be checked" in fake["summary"]
     assert parse_tf("Explain slow start. 1. why 2. how", "1. True") == []  # not a T/F assignment
+
+
+def test_tf_flag_needs_the_second_call_to_agree():
+    from studybudd.tfcheck import parse_tf, check_tf
+    items = parse_tf("True or False. 1. Cats can fly. 2. Water is wet.", "1. True\n2. False")
+    class Split(_TF):
+        def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+            self.r["verdict"] = "unclear"
+            return super().generate(contents, system, tools, force_tool, json_mode)
+    out = check_tf(Split("contradicts", "cats cannot fly"), _Docs("Cats cannot fly because they have no wings at all."), None, items)
+    assert out["findings"] == [] and "could not be checked" in out["summary"]
