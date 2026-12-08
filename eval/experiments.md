@@ -183,3 +183,12 @@ Score: baseline 6/10 -> after 10/10. C1 10/10, C2 10/10 (need_forwarding is now 
 **Result after the changes (same True/False case).** Statement 4 is flagged and shown with its BGP slide; no false alerts; 3 of 8 answers agree with slides, 4 could not be checked (the slides do not settle them), 1 flagged. **Statement 6 (STP) is still missed** because the lecture covering it is not in the index; the app says so instead of guessing. Honest score on the planted mistakes in the True/False set: 1 of 2 caught.
 **Limits.** One run per case; the cases are mine; the True/False check is model review (it can be wrong, and it can only use what the slides say); a statement the slides do not settle is reported as unchecked, not as correct.
 **Decision: KEEP, with the gate relaxed once.** Not a clean win: the first gate was wrong and was revised after seeing the trace, and the gate is still a heuristic, so the first design should be re-evaluated on more statements.
+
+**Experiment 7 addendum (after lectures 11 and 19 were indexed; same True/False case, one student, four runs).**
+| run | what changed | planted mistakes caught (of 2) | false alarms on correct answers |
+|---|---|---|---|
+| A | single-call stance, slides 11 and 19 indexed | 1 (statement 4) plus statement 6 via the free-text review | 0 to 2 across runs (statements 3 and 5 flagged in one run, not the other) |
+| B | free-text review removed for True/False sets (it stated the corrected answer in its own words) | 1 | 2 (3 and 5) |
+| C | a second, differently framed call must agree before any flag | 1 (statement 4) | **0** |
+So the final design has precision 1/1 and recall 1/2 on this set: statement 6 (spanning tree) is not caught because retrieval did not return a spanning-tree slide for that sentence, and the app reports it as "could not be checked" instead of guessing. The run-to-run swings between A and B are the model's variance, which is why a single stance call was not trusted. Trade-off chosen deliberately: a missed mistake is reported as unchecked, a false alarm would tell a student they are wrong when they are right.
+**Open:** retrieval for "STP" statements (query expansion or an acronym glossary would be the next change); one run per configuration, so these rates are indicative only.
