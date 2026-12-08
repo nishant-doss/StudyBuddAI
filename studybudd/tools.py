@@ -1,6 +1,8 @@
 """Small deterministic tools besides the Dijkstra checker."""
 import ast
+import math
 import operator
+import re
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
        ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
@@ -33,11 +35,20 @@ def safe_eval(expr):
         raise ValueError(str(e))
 
 
+def _decimals(text):
+    m = re.search(r"\.(\d+)\s*$", str(text).strip())
+    return len(m.group(1)) if m else 0
+
+
 def check_arithmetic(expression, claimed):
     try:
         value = safe_eval(str(expression))
         claimed_v = safe_eval(str(claimed))
     except ValueError as e:
         return {"status": "cannot_verify", "reason": str(e)}
-    ok = abs(value - claimed_v) <= 1e-6 * max(1, abs(value))
+    if not (math.isfinite(value) and math.isfinite(claimed_v)):
+        return {"status": "cannot_verify", "reason": "the value is too large to compare"}
+    d = _decimals(claimed)
+    # a student who rounds (10/3 = 3.33) is not wrong: accept the value rounded to the decimals they wrote
+    ok = abs(value - claimed_v) <= (0.5 * 10 ** -d + 1e-9 if d else 1e-6 * max(1, abs(value)))
     return {"status": "correct" if ok else "incorrect", "secret": {"dist": ("%g" % value)}}

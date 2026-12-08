@@ -78,7 +78,7 @@ def number_words(n):
     return [w, w.replace(" ", "-")]
 
 
-CONTEXT = r"(?:node|via|through|hop|next hop|is|are|be|=|:|->|\u2192|to|from|by|use|goes?|pass(?:es)?)"
+CONTEXT = r"(?:node|via|through|hop|is|are|be|=|:|->|\u2192|goes?|pass(?:es)?)"  # not from/to/by/use: a source node named in a question is not an answer
 
 
 def leaks(text, f):
@@ -141,7 +141,7 @@ def make_hint(f, level, llm=None, trace=None, passages=None, src=None):
             text = text[:m.start()].strip()
             if passages and 1 <= int(m.group(1)) <= len(passages):
                 cited = [int(m.group(1)) - 1]
-        text = re.sub(r"\s*\[from [^\]]*\]", "", text).strip()
+        text = re.sub(r"\s*\[from [^\]]*(?:\]|$)", "", text).strip()
         if text and misframed_forwarding(text, f, src):
             if trace:
                 trace.add("hint_blocked", finding=f["kind"], text=text, reason="misframed forwarding")

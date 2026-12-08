@@ -36,9 +36,13 @@ def parse_graph(text):
             m = EDGE_RE.match(part)
             if m and m.group(1) != m.group(2):
                 a, b, c = m.group(1), m.group(2), float(m.group(3))
+                if b in adj.get(a, {}) and adj[a][b] != c:
+                    return None, f"the link {a}-{b} is listed twice with different costs ({fmt(adj[a][b])} and {fmt(c)}); list each link once"
                 adj.setdefault(a, {})[b] = c
                 adj.setdefault(b, {})[a] = c
     if not adj:
+        if re.search(r"^\s*\w{2,}\s*[-\u2013]\s*\w+\s+\d", text, re.M) or re.search(r"^\s*\w+\s*[-\u2013]\s*\w{2,}\s+\d", text, re.M):
+            return None, "node names must be single letters (for example 'u-v 2'); I found longer names"
         return None, "no edges found (write them as 'u-v 2', one per line)"
     if source is None or source not in adj:
         return None, "no source node found (write 'source: u')"

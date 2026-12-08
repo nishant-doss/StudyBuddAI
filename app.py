@@ -16,7 +16,10 @@ st.title("StudyBudd.ai")
 st.caption("Checks the work, finds the first wrong step where a tool can verify it, and hints without giving answers.")
 
 student = st.sidebar.text_input("Student name", "nishant")
-session = st.sidebar.text_input("Session id", "s1")
+import time as _time
+if "default_session" not in st.session_state:
+    st.session_state["default_session"] = "s-" + _time.strftime("%m%d-%H%M")  # a new visit is a new session, so repeats across visits count as recurring
+session = st.sidebar.text_input("Session id", st.session_state["default_session"])
 use_llm = st.sidebar.checkbox("Use Gemini agent", value=True)
 level = st.sidebar.slider("Hint level", 1, 3, 1)
 llm = None
@@ -34,13 +37,13 @@ if ups and st.sidebar.button("Add to course"):
     for f in ups:
         try:
             st.sidebar.success(f"{f.name}: {docs.add_document(course, f.name, f.getvalue())} slides/pages indexed")
-        except RuntimeError as e:
+        except Exception as e:
             st.sidebar.error(str(e))
 if os.path.isdir("docs/lectures") and st.sidebar.button("Load docs/lectures folder"):
     with st.spinner("Indexing..."):
         try:
             st.sidebar.success(f"{ingest_folder(docs, course, 'docs/lectures')} slides/pages indexed")
-        except RuntimeError as e:
+        except Exception as e:
             st.sidebar.error(str(e))
 mine = docs.list_documents(course)
 st.sidebar.caption(f"{len(mine)} document(s), {sum(d['passages'] for d in mine)} slides/pages in {course}")

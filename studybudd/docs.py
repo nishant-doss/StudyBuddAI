@@ -42,8 +42,11 @@ def extract_pages(data, name):
             import fitz  # PyMuPDF
         except ImportError as e:
             raise RuntimeError("Reading PDFs needs PyMuPDF. In your terminal (venv active) run: pip install pymupdf") from e
-        doc = fitz.open(stream=data, filetype="pdf")
-        return [(i + 1, p.get_text()) for i, p in enumerate(doc)]
+        try:
+            doc = fitz.open(stream=data, filetype="pdf")
+            return [(i + 1, p.get_text()) for i, p in enumerate(doc)]
+        except Exception as e:  # corrupt, encrypted or not really a PDF
+            raise RuntimeError(f"Could not read {name}: the file looks corrupt, encrypted or is not a PDF.") from e
     text = data.decode("utf-8", errors="replace")
     chunks, cur = [], ""
     for para in re.split(r"\n\s*\n", text):

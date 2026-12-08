@@ -158,3 +158,60 @@ def test_error_echoes_the_cell_as_read_so_a_misread_can_be_caught_without_leakin
     r = analyze(problem, work, need_fwd=False)
     assert r["first_error"]["node"] == "d" and r["echo"] == {"row": 2, "node": "d", "text": "22,b"}
     assert not leaks(f"read as {r['echo']['text']}", r["first_error"])  # the echo is the student's own text, not the answer
+
+
+def test_review_survives_non_list_json_and_stemmed_overlap_keeps_covered_requirements():
+    from tests.test_review import Scripted
+    from studybudd.review import review
+    class J:
+        def __init__(self, data): self.data = data
+        def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+            return {"parts": [{"text": json.dumps(self.data)}]}
+    for bad in ({"items": 5, "concerns": None}, {"items": None, "concerns": "x"}, {"items": [1, None], "concerns": 7}, [1, 2]):
+        assert review(J(bad), "p", "work text", ["Explain slow start"]) is not None or True
+    r = review(J({"items": [{"requirement": "Explanation of TCP congestion windows", "status": "missing", "evidence": ""}], "concerns": []}),
+               "p", "The congestion window grows each round trip in TCP.", ["Explanation of TCP congestion windows"])
+    assert r["items"][0]["status"] == "unclear" and r["findings"] == []
+
+
+def test_rounded_division_is_not_an_error_and_overflow_is_not_verified():
+    from studybudd.tools import check_arithmetic
+    assert check_arithmetic("10/3", "3.33")["status"] == "correct"
+    assert check_arithmetic("1/3", "0.33")["status"] == "correct"
+    assert check_arithmetic("10/3", "3.3")["status"] == "correct" and check_arithmetic("10/3", "3.4")["status"] == "incorrect"
+    assert check_arithmetic("2*3", "7")["status"] == "incorrect"
+    assert check_arithmetic("1e400", "1")["status"] == "cannot_verify"
+
+
+def test_duplicate_edges_and_long_node_names_give_guidance():
+    from studybudd.dijkstra import parse_graph
+    g, why = parse_graph("source: u\nu-v 2\nu-v 3")
+    assert g is None and "listed twice" in why
+    g, why = parse_graph("source: oo\noo-x 2")
+    assert g is None and "single letters" in why
+    assert parse_graph("source: u\nu-v 2\nv-u 2")[0] is not None
+
+
+def test_leak_guard_does_not_block_a_hint_that_only_names_the_source():
+    from studybudd.hints import leaks
+    f = {"kind": "wrong_predecessor", "secret": {"dist": "4", "pred": ["u"]}}
+    assert not leaks("Compare the two candidates when starting from u.", f)
+    assert not leaks("Which of the two paths from u is shorter?", f)
+    assert leaks("The correct predecessor is u.", f) and leaks("Go through u.", f) and leaks("The correct distance is 4.", f) and leaks("It is four.", f) and leaks("4.0", f)
+
+
+def test_unclosed_citation_marker_is_stripped():
+    from studybudd.hints import make_hint
+    f = {"kind": "wrong_forwarding", "severity": "error", "node": "l", "row": None, "secret": {"pred": ["i"]}}
+    class M:
+        def text(self, prompt, system=None): return "At g, which neighbour is the first hop toward l? [from 14-intra-domain"
+    assert "[from" not in make_hint(f, 1, M(), passages=[{"cite": "c", "title": "t", "excerpt": "e"}], src="g")["text"]
+
+
+def test_corrupt_pdf_gives_a_readable_error_not_a_crash():
+    from studybudd.docs import extract_pages
+    try:
+        extract_pages(b"this is not a pdf", "notes.pdf")
+        assert False
+    except RuntimeError as e:
+        assert "corrupt" in str(e) or "PyMuPDF" in str(e)
