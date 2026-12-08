@@ -159,3 +159,32 @@ def test_as_path_tool_checks_only_the_valid_invalid_call():
     assert r["first_error"]["kind"] == "aspath_error" and "invalid" in r["first_error"]["detail"]
     r, _ = _run(prob, "p q r: invalid", [[{"name": "check_as_path", "args": {"relationships": ["c1>p", "p~q", "q~r"], "path": "p q r", "claimed": "invalid"}}]])
     assert r["first_error"] is None and r["verdict"] != "error"
+
+
+class _Docs:
+    def __init__(self, text):
+        self.text = text
+
+    def search(self, q, course, k=3):
+        return [{"doc": "lec.pdf", "label": "slide 4", "text": self.text, "excerpt": self.text[:80], "score": 1.0}]
+
+
+class _TF:
+    def __init__(self, stance, quote):
+        self.r = {"stance": stance, "quote": quote}
+
+    def generate(self, contents, system=None, tools=None, force_tool=False, json_mode=False):
+        return {"parts": [{"text": json.dumps(self.r)}]}
+
+
+def test_tf_flags_only_answers_a_slide_contradicts_and_quote_must_be_real():
+    from studybudd.tfcheck import parse_tf, check_tf
+    prob = "True or False. 1. Cats can fly. 2. Water is wet."
+    items = parse_tf(prob, "1. True\n2. False")
+    assert [(n, a) for n, _, a in items] == [(1, "true"), (2, "false")]
+    docs = _Docs("Cats cannot fly because they have no wings at all.")
+    out = check_tf(_TF("contradicts", "cats cannot fly"), docs, None, items)
+    assert out["n"] == 2 and len(out["findings"]) == 1 and out["findings"][0]["quote"].startswith("1.")  # answer True vs slide says false; answer False is not flagged
+    fake = check_tf(_TF("contradicts", "this quote is invented"), docs, None, items)
+    assert fake["findings"] == [] and "could not be checked" in fake["summary"]
+    assert parse_tf("Explain slow start. 1. why 2. how", "1. True") == []  # not a T/F assignment

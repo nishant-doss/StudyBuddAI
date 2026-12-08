@@ -92,13 +92,24 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         if rv:
             report["review_items"] = rv["items"]
             n = len(rv["items"])
-            report["review_summary"] = (f"Model review looked at {n} of {len(report['deliverables'])} parts: "
+            report["review_summary"] = (f"Model review looked at {n} of {max(n, len(report['deliverables']))} parts: "
                                         f"{sum(i['status'] == 'addressed' for i in rv['items'])} look addressed, "
                                         f"{sum(i['status'] == 'unclear' for i in rv['items'])} unclear, {sum(i['status'] == 'missing' for i in rv['items'])} missing.")
             for f in rv["findings"]:
                 if f.get("passage") is not None:
                     f["source"] = rp[f["passage"]]
             report["findings"] += rv["findings"]
+            if any(f["kind"].startswith(("dv_", "aspath_")) for f in report["findings"]):  # a simulation settled that part: do not let the model second-guess it
+                report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"]
+        from .tfcheck import parse_tf, check_tf
+        tf = parse_tf(problem, work)
+        if len(tf) >= 2 and docs is not None:
+            t = check_tf(llm, docs, course, tf, trace)
+            report["findings"] += t["findings"]
+            report["tf_summary"] = t["summary"]
+            report["deliverables"] = [f"Statement {n}" for n, _, _ in tf]  # the code counts the statements; the model may drop one
+        elif len(tf) >= 2:
+            report["tf_summary"] = "True/False set detected, but no class materials are loaded, so nothing here can be checked against your slides."
     # tag trust
     for f in report["findings"]:
         f.setdefault("trust", "verified")

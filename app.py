@@ -140,6 +140,10 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.info(n["detail"] + " [checker note]")
     for v in r.get("verified_ok", []):
         st.success(f"Calculation check: {v['detail'].replace(': correct', '')} is arithmetically right. This checks only the calculation, not your reasoning or whether it answers the question.")
+    if r.get("tf_summary"):
+        st.caption(r["tf_summary"])
+    if len([e for e in r["findings"] if e["severity"] == "error"]) > 1:
+        st.caption(f"{len([e for e in r['findings'] if e['severity'] == 'error']) - 1} more verified problem(s) exist; fix the first one and check again.")
     for n in r.get("tool_notes", []):
         st.success(n + " [verified by simulation]")
     for u in r["unverified"]:
