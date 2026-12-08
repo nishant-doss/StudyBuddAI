@@ -4,6 +4,7 @@ from .dijkstra import parse_graph, parse_submission, check_table
 from .hints import make_hint
 from .trace import Trace
 from .ground import ground, KIND_QUERY
+from .review import review
 
 
 def heuristic_deliverables(problem):
@@ -48,11 +49,22 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         report["verdict"] = "cannot_verify"
     if not report["deliverables"]:
         report["deliverables"] = heuristic_deliverables(problem)
+    report["review_items"] = []
+    if graph is None and llm is not None:  # no tool applies: model review, clearly labelled, grounded in the class materials if any
+        rp = ground(docs, course, problem[:300], None, k=2, trace=trace, kind="assignment")
+        rv = review(llm, problem, work, report["deliverables"], rp, trace)
+        if rv:
+            report["review_items"] = rv["items"]
+            for f in rv["findings"]:
+                if f.get("passage") is not None:
+                    f["source"] = rp[f["passage"]]
+            report["findings"] += rv["findings"]
     # tag trust
     for f in report["findings"]:
         f.setdefault("trust", "verified")
     errors = [f for f in report["findings"] if f["severity"] == "error"]
     omissions = [f for f in report["findings"] if f["severity"] == "omission"]
+    report["review_notes"] = [f for f in report["findings"] if f["severity"] == "review"]
     first = errors[0] if errors else None
     report["first_error"] = first
     report["omissions"] = omissions
@@ -68,8 +80,8 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     report["omission_hints"] = [make_hint(o, 1, None) for o in omissions]
     if store is not None:
         for f in report["findings"]:
-            if f["severity"] in ("error", "omission"):
+            if f["severity"] in ("error", "omission") and f.get("trust") == "verified":
                 store.log(student, session, problem_id, f["kind"])
-        trace.add("state_update", student=student, logged=[f["kind"] for f in report["findings"] if f["severity"] in ("error", "omission")])
+        trace.add("state_update", student=student, logged=[f["kind"] for f in report["findings"] if f["severity"] in ("error", "omission") and f.get("trust") == "verified"])
     trace.add("report", verdict=report["verdict"], first_error=first and first["kind"], hint=report["hint"], n_omissions=len(omissions))
     return report

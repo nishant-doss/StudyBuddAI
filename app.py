@@ -102,7 +102,8 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.info("Hint: " + r["hint"]["text"] + (f"  \n*({basis})*" if basis else ""))
         show_sources(r["sources"])
     for o, h in zip(r["omissions"], r["omission_hints"]):
-        st.warning(f"Missing: {o['detail']} [verified by tool]  \n{h['text']}")
+        tag = {"verified": "verified by tool", "model_review": "model review, not verified"}.get(o.get("trust"), "")
+        st.warning(f"Missing: {o['detail']} [{tag}]  \n{h['text']}")
         show_sources(r["omission_sources"][r["omissions"].index(o)])
     for n in r["label_notes"]:
         st.info(n["detail"] + " [checker note]")
@@ -110,6 +111,10 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:
         st.write(n)
+    for f in r.get("review_notes", []):
+        st.info(f"🤖 Model review (not verified): {f['detail']}  \nYou wrote: “{f['quote']}”")
+        if f.get("source"):
+            show_sources([f["source"]])
     if r.get("related"):
         st.write("Related in your materials (not tool-verified):")
         show_sources(r["related"])
