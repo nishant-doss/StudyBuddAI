@@ -145,16 +145,14 @@ def parse_submission(text, nodes):
             parts = fitted
             label = re.sub(r"^\s*\d+\s*[:.)\-]?\s*", "", parts[0])
             members = set(re.findall(r"[A-Za-z]", label))
-            bad = members - set(nodes)
-            if bad:
-                issues.append(f"row {i}: N' lists {sorted(bad)} which are not nodes")
+            bad = members - set(nodes)  # handled in check_table (label may be a misread; see _rebuild_labels)
             cells = {}
             for node, raw in zip(header, parts[1:]):
                 try:
                     cells[node] = parse_cell(raw)
                 except ValueError as e:
                     cells[node] = "bad:" + str(e)
-            rows.append({"index": i, "N": members & set(nodes), "cells": cells})
+            rows.append({"index": i, "N": members & set(nodes), "bad_label": sorted(bad), "cells": cells})
     return {"rows": rows, "header": header, "forwarding": fwd, "issues": issues, "has_table": bool(table)}
 
 
@@ -162,6 +160,35 @@ def parse_submission(text, nodes):
 def _finding(row, kind, severity, node, detail, secret=None):
     return {"row": row, "kind": kind, "severity": severity, "node": node, "detail": detail,
             "secret": secret or {}, "trust": "verified"}
+
+
+def _plausible(label, prev, i, src):
+    if i == 0:
+        return label == {src}
+    return prev <= label and len(label - prev) == 1
+
+
+def _rebuild_labels(graph, rows):
+    """Experiment 1. The N' label is redundant with the table: a reachable node is finished once its cell is blank.
+    If a row's label is implausible (non-nodes, drops a node, not exactly one added) AND the label rebuilt from the
+    blank cells is plausible, use the rebuilt one and return a note so the student is told. Plausible labels are never touched."""
+    src, nodes = graph["source"], graph["nodes"]
+    dist, _ = truth(graph)
+    reach = {m for m in nodes if dist.get(m, INF) < INF}
+    notes, prev = [], {src}
+    for i, row in enumerate(rows):
+        ok = not row.get("bad_label") and _plausible(row["N"], prev, i, src)
+        if not ok:
+            rebuilt = {src} | {m for m in nodes if m != src and m in reach and row["cells"].get(m, 0) is None}
+            if _plausible(rebuilt, prev, i, src):
+                shown = "".join(sorted(row["N"] | set(row.get("bad_label") or [])))
+                row["N"] = rebuilt
+                notes.append(_finding(i, "label_rebuilt", "note", None,
+                    f"Row {i}: the N' label ({shown or 'blank'}) did not make sense, so I worked out N' from which cells are finished instead. If that is wrong, fix the label."))
+        else:
+            row["N"] = row["N"] & set(nodes)
+        prev = row["N"] if _plausible(row["N"], prev, i, src) else prev | row["N"]
+    return notes
 
 
 def check_table(graph, sub, need_forwarding=True):
@@ -179,6 +206,12 @@ def check_table(graph, sub, need_forwarding=True):
     if not rows:
         return _result([_finding(None, "no_rows", "omission", None, "The table has a header but no rows.")], 0)
 
+    findings.extend(_rebuild_labels(graph, rows))
+    for row in rows:
+        bad = row.get("bad_label")
+        if bad and row["N"] is not None and not any(f["kind"] == "label_rebuilt" and f["row"] == row["index"] for f in findings):
+            return _result([_finding(None, "unreadable_table", "unverified", None,
+                                     f"row {row['index']}: N' lists {bad} which are not nodes")], 0)
     Ncur, state = {src}, {}
 
     def compare(i, row, expected):
@@ -281,7 +314,7 @@ def _result(findings, nrows):
         verdict = "error"
     elif any(f["severity"] == "unverified" for f in findings):
         verdict = "cannot_verify"
-    elif findings:
+    elif any(f["severity"] != "note" for f in findings):
         verdict = "incomplete"
     else:
         verdict = "valid"

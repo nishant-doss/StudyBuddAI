@@ -71,6 +71,8 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.info("Hint: " + r["hint"]["text"])
     for o, h in zip(r["omissions"], r["omission_hints"]):
         st.warning(f"Missing: {o['detail']} [verified by tool]  \n{h['text']}")
+    for n in r["label_notes"]:
+        st.info(n["detail"] + " [checker note]")
     for u in r["unverified"]:
         st.write(f"Could not verify: {u['detail']} [cannot verify]")
     for n in r["notes"]:

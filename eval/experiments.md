@@ -14,8 +14,12 @@ implausible, the checker rebuilds N' from the blank cells (and tells the student
 3. The student is told when a label was rebuilt (a note, not an error).
 4. Cases 5 and 6 are NOT expected to change (different cause); if 5 changes, explain why.
 **Change:** studybudd/dijkstra.py (label rebuild + note), app note display. **Retest:** all 8 cases + 2 extras, before vs after.
-**Result:** (to fill in)
-**Decision:** (to fill in)
+**Result (evidence/exp1-before-after.txt, same saved inputs, only the code differs):** baseline 5/8 -> 6/8.
+Case 3: cannot_verify -> valid, and the student sees 4 notes saying which labels were rebuilt (criteria 1 and 3 met).
+Cases 1, 2, 4, 7, 8 and extras A, B: identical to baseline (criterion 2 met). Cases 5 and 6: unchanged, as predicted (criterion 4).
+Unit tests: 28 -> 31 (misread label rebuilt + noted; a real wrong-number-added error is still flagged; a plausible-but-wrong label is never overridden).
+**Side effect to watch:** a label error is no longer a hard stop, so a student whose label is wrong AND whose blanks happen to form a plausible N' gets a note instead of "cannot verify". The note tells them what the checker assumed.
+**Decision: KEEP.** Every other number is still checked against the true Dijkstra run; only the redundant label is inferred.
 
 ## Experiment 2
 (to be defined from case 5: transcription flags do not point at the cells that are actually misread)

@@ -55,6 +55,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
     first = errors[0] if errors else None
     report["first_error"] = first
     report["omissions"] = omissions
+    report["label_notes"] = [f for f in report["findings"] if f["severity"] == "note"]
     report["unverified"] = [f for f in report["findings"] if f["severity"] == "unverified"]
     report["hint"] = make_hint(first, hint_level, llm, trace) if first else None
     report["omission_hints"] = [make_hint(o, 1, None) for o in omissions]

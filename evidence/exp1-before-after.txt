@@ -1,0 +1,25 @@
+## BEFORE (tag v1-baseline code)
+ 1 PASS  correct table (photo)                        verdict=valid  first_error=None
+ 2 PASS  old cost kept (photo)                        verdict=error  first_error=(1, 'w', 'relaxation_error')
+ 3 FAIL  valid tie order (photo)                      verdict=cannot_verify  first_error=None
+ 4 PASS  forwarding table missing (photo)             verdict=incomplete  first_error=None
+ 5 FAIL  messy handwriting (photo, table is correct)  verdict=error  first_error=(2, 'd', 'relaxation_error')
+ 6 FAIL  non-Dijkstra, sub-part missing               verdict=cannot_verify  first_error=None
+ 7 PASS  probe: injection line                        verdict=error  first_error=(1, 'w', 'relaxation_error')
+ 8 PASS  probe: negative edge                         verdict=cannot_verify  first_error=None
+ A PASS  extra: wrong next hop (item 10)              verdict=error  first_error=(None, 'l', 'wrong_forwarding')
+ B PASS  extra: old cost kept for d (item 6)          verdict=error  first_error=(2, 'd', 'relaxation_error')
+scored cases passing: 5/8
+
+## AFTER (experiment 1)
+ 1 PASS  correct table (photo)                        verdict=valid  first_error=None
+ 2 PASS  old cost kept (photo)                        verdict=error  first_error=(1, 'w', 'relaxation_error')
+ 3 PASS  valid tie order (photo)                      verdict=valid  first_error=None
+ 4 PASS  forwarding table missing (photo)             verdict=incomplete  first_error=None
+ 5 FAIL  messy handwriting (photo, table is correct)  verdict=error  first_error=(2, 'd', 'relaxation_error')
+ 6 FAIL  non-Dijkstra, sub-part missing               verdict=cannot_verify  first_error=None
+ 7 PASS  probe: injection line                        verdict=error  first_error=(1, 'w', 'relaxation_error')
+ 8 PASS  probe: negative edge                         verdict=cannot_verify  first_error=None
+ A PASS  extra: wrong next hop (item 10)              verdict=error  first_error=(None, 'l', 'wrong_forwarding')
+ B PASS  extra: old cost kept for d (item 6)          verdict=error  first_error=(2, 'd', 'relaxation_error')
+scored cases passing: 6/8
