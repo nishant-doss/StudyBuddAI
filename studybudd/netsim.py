@@ -33,8 +33,8 @@ def dv_rounds(edges, dest, failed, poison, rounds):
                 break
     for k in (failed, failed[::-1]):
         live.pop(k, None)
-    hist = [dict(d)]
     d = dict(d)
+    hist = [{n: d[n] for n in nodes}]
     for _ in range(rounds):
         prev, prev_via = dict(d), dict(via)
         for n in nodes:
@@ -52,7 +52,7 @@ def dv_rounds(edges, dest, failed, poison, rounds):
                 if t < best:
                     best, bv = t, m
             d[n], via[n] = best, bv
-        hist.append(dict(d))
+        hist.append({n: d[n] for n in nodes})
     return hist
 
 
