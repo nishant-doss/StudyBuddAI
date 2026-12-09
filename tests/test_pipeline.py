@@ -270,3 +270,21 @@ def test_review_answers_every_part_and_code_counts_numbered_parts():
     from studybudd.pipeline import heuristic_deliverables
     assert len(heuristic_deliverables("Q1. one\nQ2. two\nQ3. three\nQ4. four\nQ5. five")) == 5
     assert len(heuristic_deliverables("1. A true/false list\n2. Path 1\n3. Path 2\n4. Path 3\n5. Path 4")) == 5
+
+
+def test_solution_keys_in_other_wordings_are_withheld():
+    from studybudd.docs import DocStore
+    from studybudd.dijkstra import parse_graph
+    from studybudd.ground import ground
+    g, _ = parse_graph("source: g\ng-h 4\ng-i 2\nh-i 1\nh-j 5\ni-j 8\ni-k 10\nj-k 2\nj-l 6\nk-l 3")
+    keys = ["The forwarding table at g is: h -> i, i -> i, j -> i, k -> i, l -> i. forwarding table next hop least-cost-path tree",
+            "forwarding table next hop least-cost-path tree: the cost to l is 13 and the cost to k is 10",
+            "# forwarding table next hop least-cost-path tree\\ndef f():\\n    return {'h': 'i', 'i': 'i', 'j': 'i'}"]
+    for t in keys:
+        d = DocStore(":memory:")
+        d.add_document("T", "key.md", t.encode())
+        assert ground(d, "T", "forwarding table next hop least-cost-path tree", g, k=2) == [], t
+    lecture = "A forwarding table lists, for each destination, the next hop on the least-cost-path tree. Example: destination x goes via y."
+    d = DocStore(":memory:")
+    d.add_document("T", "lec.md", lecture.encode())
+    assert len(ground(d, "T", "forwarding table next hop least-cost-path tree", g, k=2)) == 1

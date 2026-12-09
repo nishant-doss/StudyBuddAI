@@ -40,12 +40,13 @@ def same_example(graph, text):
 
 
 def contains_solution(graph, text):
-    """A passage that states two or more of this graph's final answers (D(v)=d via p, 'v: d,p', 'd, p') is a key, not a lecture."""
+    """A passage that gives two or more of this graph's final answers is a key, not a lecture. Recognised forms: 'v: d,p' and D(v)=d,
+    'cost to v is d', and forwarding entries 'v -> hop', 'v = hop', "'v': 'hop'" (also inside code). Other wordings can still slip through."""
     try:
         dist, hops = truth(graph)
     except Exception:
         return False
-    hits = 0
+    revealed = set()
     for v, d in dist.items():
         if v == graph["source"] or d == float("inf"):
             continue
@@ -53,9 +54,15 @@ def contains_solution(graph, text):
         for p in graph["adj"].get(v, {}):
             if re.search(rf"(?<![A-Za-z0-9]){v}(?![A-Za-z0-9])\W{{0,14}}{ds}\W{{0,6}}(?:via\s+)?{p}(?![A-Za-z0-9])", text) or \
                re.search(rf"D\(\s*{v}\s*\)[^\n]{{0,40}}=\s*{ds}(?![\d.])", text):
-                hits += 1
+                revealed.add(v)
                 break
-    return hits >= 2
+        if re.search(rf"(?:cost|distance)\s+(?:to\s+)?{v}(?![A-Za-z0-9])\W{{0,6}}(?:is|=|of)?\s*{ds}(?![\d.])", text, re.I):
+            revealed.add(v)
+    for v, nexts in hops.items():
+        for h in nexts:
+            if re.search(rf"(?<![A-Za-z0-9]){v}['\"]?\s*(?:->|\u2192|=>|=|:)\s*['\"]?{h}(?![A-Za-z0-9])", text):
+                revealed.add(v)
+    return len(revealed) >= 2
 
 
 def cite(h):
