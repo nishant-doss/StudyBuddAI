@@ -231,3 +231,28 @@ def test_graph_hint_only_for_graph_like_questions():
     assert "u-v 2" not in " ".join(tcp["notes"])
     g = analyze("Run Dijkstra from g and give the forwarding table.", "x", trace=Trace(tempfile.mkdtemp()))
     assert "u-v 2" in " ".join(g["notes"])
+
+
+def test_model_answer_is_independent_and_failure_safe():
+    from studybudd.review import model_answer
+    seen = {}
+
+    class Rec:
+        def generate(self, contents, system=None, **k):
+            seen["prompt"] = contents[0]["parts"][0]["text"]
+            return {"parts": [{"text": "Part 1: 12 RTTs"}]}
+    assert model_answer(Rec(), TCP) == "Part 1: 12 RTTs" and WORK not in seen["prompt"]
+
+    class Boom:
+        def generate(self, *a, **k):
+            from studybudd.llm import LLMError
+            raise LLMError("x")
+    assert model_answer(Boom(), TCP) is None
+
+
+def test_pipeline_attaches_model_answer_only_when_review_ran():
+    d = tempfile.mkdtemp()
+    ok = Fake({"items": [], "concerns": []})
+    r = analyze(TCP, WORK, trace=Trace(d), llm=ok)
+    assert r["model_answer"] == "ok"
+    assert analyze(TCP, WORK, trace=Trace(d))["model_answer"] is None

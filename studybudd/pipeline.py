@@ -4,7 +4,7 @@ from .dijkstra import parse_graph, parse_submission, check_table
 from .hints import make_hint
 from .trace import Trace
 from .ground import ground, KIND_QUERY
-from .review import review
+from .review import review, model_answer
 
 
 def heuristic_deliverables(problem):
@@ -90,6 +90,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         report["deliverables"] = heuristic_deliverables(problem)
     report["review_items"] = []
     report["review_clear"] = False
+    report["model_answer"] = None
     if graph is None and llm is not None:  # no tool applies: model review, clearly labelled, grounded in the class materials if any
         rp = ground(docs, course, problem[:300], None, k=2, trace=trace, kind="assignment")
         rv = review(llm, problem, work, report["deliverables"], rp, trace)
@@ -106,6 +107,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
             if any(f["kind"].startswith(("dv_", "aspath_")) for f in report["findings"]):  # a simulation settled that part: do not let the model second-guess it
                 report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"]
             # say so when the review found nothing to flag, without calling the work correct: no tool verified it
+            report["model_answer"] = model_answer(llm, problem, trace)
             report["review_clear"] = bool(rv["items"]) and all(i["status"] == "addressed" for i in rv["items"]) and not any(
                 f["kind"] in ("model_concern", "missing_deliverable") for f in report["findings"])
         from .tfcheck import parse_tf, check_tf
@@ -116,6 +118,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
             report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"] + t["findings"]
             report["tf_summary"] = t["summary"]
             report["review_clear"] = False  # the statement check reports for itself
+            report["model_answer"] = None
             report["deliverables"] = [f"Statement {n}" for n, _, _ in tf]  # the code counts the statements; the model may drop one
         elif len(tf) >= 2:
             report["tf_summary"] = "True/False set detected, but no class materials are loaded, so nothing here can be checked against your slides."

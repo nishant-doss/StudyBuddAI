@@ -152,6 +152,11 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.write(n)
     if r.get("review_summary"):
         st.caption(r["review_summary"] + " This is not a check that your answers are correct: a tool cannot verify them, and the model can be wrong.")
+    if r.get("model_answer"):
+        with st.expander("Show the model's own answer (it can be wrong)"):
+            st.warning("This is the model's attempt, made without seeing your work. No tool checked it and it can be wrong, so do not treat it as the right answer. "
+                       "If it differs from yours, that is a reason to re-check your working, not proof that you made a mistake.")
+            st.write(r["model_answer"])
     if r.get("review_clear"):
         st.info("Every part of the question is answered. I could not check whether the answers are right: no tool covers this kind of question, "
                 "and the model review would not reliably catch a wrong number, so a wrong answer would look the same here.")
