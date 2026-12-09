@@ -152,6 +152,9 @@ if clicked and confirmed and problem.strip() and work.strip():
         st.write(n)
     if r.get("review_summary"):
         st.caption(r["review_summary"] + " This is not a check that your answers are correct: a tool cannot verify them, and the model can be wrong.")
+    if r.get("review_clear"):
+        st.info("Model review found nothing to flag in your answer: every part is addressed and no statement looked wrong. "
+                "That is only the model's opinion. No tool checked your numbers, so do not read this as 'correct'.")
     for f in r.get("review_notes", []):
         st.info(f"🤖 Model review (not verified): {f['detail']}  \nYou wrote: “{f['quote']}”")
         if f.get("source"):

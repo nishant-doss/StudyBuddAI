@@ -78,14 +78,15 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         if any(f["kind"].startswith(("dv_", "aspath_", "arithmetic_")) for f in report["findings"]):
             report["notes"].append("A tool verified only the parts marked [verified by tool]. Anything else below is model review and may be wrong.")
         else:
-            report["notes"].append("No checkable structure found in the assignment (" + why + "). Nothing here can be verified by a tool; "
-                                   "any comments are model review and may be wrong.")
+            report["notes"].append("No tool in this app checks this kind of question, so nothing here is verified by a tool. "
+                                   "Any comments are model review and may be wrong.")
         report["verdict"] = "cannot_verify"
     if report["verdict"] == "cannot_verify" and any(f["kind"] in ("arithmetic_error", "dv_error", "aspath_error") for f in report["findings"]):
         report["verdict"] = "error"  # the tool did verify a mistake, even though the rest cannot be checked
     if not report["deliverables"]:
         report["deliverables"] = heuristic_deliverables(problem)
     report["review_items"] = []
+    report["review_clear"] = False
     if graph is None and llm is not None:  # no tool applies: model review, clearly labelled, grounded in the class materials if any
         rp = ground(docs, course, problem[:300], None, k=2, trace=trace, kind="assignment")
         rv = review(llm, problem, work, report["deliverables"], rp, trace)
@@ -101,6 +102,9 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
             report["findings"] += rv["findings"]
             if any(f["kind"].startswith(("dv_", "aspath_")) for f in report["findings"]):  # a simulation settled that part: do not let the model second-guess it
                 report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"]
+            # say so when the review found nothing to flag, without calling the work correct: no tool verified it
+            report["review_clear"] = bool(rv["items"]) and all(i["status"] == "addressed" for i in rv["items"]) and not any(
+                f["kind"] in ("model_concern", "missing_deliverable") for f in report["findings"])
         from .tfcheck import parse_tf, check_tf
         tf = parse_tf(problem, work)
         if len(tf) >= 2 and docs is not None:
@@ -108,6 +112,7 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
             # the free-text review can state the right answer to a True/False item; the statement check replaces it
             report["findings"] = [f for f in report["findings"] if f["kind"] != "model_concern"] + t["findings"]
             report["tf_summary"] = t["summary"]
+            report["review_clear"] = False  # the statement check reports for itself
             report["deliverables"] = [f"Statement {n}" for n, _, _ in tf]  # the code counts the statements; the model may drop one
         elif len(tf) >= 2:
             report["tf_summary"] = "True/False set detected, but no class materials are loaded, so nothing here can be checked against your slides."

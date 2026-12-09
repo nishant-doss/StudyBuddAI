@@ -205,3 +205,22 @@ def test_tf_answers_on_one_line_are_all_read():
     from studybudd.tfcheck import parse_tf
     items = parse_tf("True or False. 1. A. 2. B. 3. C.", "1. True 2. False, 3. T")
     assert [a for _, _, a in items] == ["true", "false", "true"]
+
+
+def test_review_clear_is_set_only_when_every_part_is_addressed_and_nothing_flagged():
+    d = tempfile.mkdtemp()
+    ok = Fake({"items": [{"requirement": "Explain how TCP slow start works", "status": "addressed", "evidence": "doubles the congestion window every RTT"}], "concerns": []})
+    r = analyze("1. Explain how TCP slow start works.", WORK, trace=Trace(d), llm=ok)
+    assert r["verdict"] == "cannot_verify" and r["review_clear"] is True and "No tool in this app checks" in r["notes"][0]
+    bad = Fake({"items": [{"requirement": "Explain how TCP slow start works", "status": "addressed", "evidence": "doubles the congestion window every RTT"}],
+                "concerns": [{"quote": "doubles the congestion window every RTT", "issue": "re-check the growth rule", "passage": None}]})
+    r2 = analyze("1. Explain how TCP slow start works.", WORK, trace=Trace(d), llm=bad)
+    assert r2["review_clear"] is False
+    missing = Fake({"items": [{"requirement": "State the congestion window after 3 RTTs.", "status": "missing", "evidence": ""}], "concerns": []})
+    r3 = analyze(TCP, WORK, trace=Trace(d), llm=missing)
+    assert r3["review_clear"] is False
+
+
+def test_no_llm_means_no_clear_message():
+    r = analyze(TCP, WORK, trace=Trace(tempfile.mkdtemp()))
+    assert r["review_clear"] is False
