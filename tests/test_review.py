@@ -224,3 +224,10 @@ def test_review_clear_is_set_only_when_every_part_is_addressed_and_nothing_flagg
 def test_no_llm_means_no_clear_message():
     r = analyze(TCP, WORK, trace=Trace(tempfile.mkdtemp()))
     assert r["review_clear"] is False
+
+
+def test_graph_hint_only_for_graph_like_questions():
+    tcp = analyze(TCP, WORK, trace=Trace(tempfile.mkdtemp()))
+    assert "u-v 2" not in " ".join(tcp["notes"])
+    g = analyze("Run Dijkstra from g and give the forwarding table.", "x", trace=Trace(tempfile.mkdtemp()))
+    assert "u-v 2" in " ".join(g["notes"])

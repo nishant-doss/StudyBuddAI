@@ -78,8 +78,11 @@ def analyze(problem, work, student="student", session="s1", need_fwd=True, llm=N
         if any(f["kind"].startswith(("dv_", "aspath_", "arithmetic_")) for f in report["findings"]):
             report["notes"].append("A tool verified only the parts marked [verified by tool]. Anything else below is model review and may be wrong.")
         else:
-            report["notes"].append("No tool in this app checks this kind of question, so nothing here is verified by a tool. "
-                                   "Any comments are model review and may be wrong.")
+            note = ("No tool in this app checks this kind of question, so nothing here is verified by a tool. "
+                    "Any comments are model review and may be wrong.")
+            if re.search(r"dijkstra|forwarding table|shortest[- ]path|link[- ]state|least[- ]cost", problem, re.I):
+                note += f" (If this is a graph question: {why}.)"  # the graph hint only appears for questions that look like one
+            report["notes"].append(note)
         report["verdict"] = "cannot_verify"
     if report["verdict"] == "cannot_verify" and any(f["kind"] in ("arithmetic_error", "dv_error", "aspath_error") for f in report["findings"]):
         report["verdict"] = "error"  # the tool did verify a mistake, even though the rest cannot be checked
